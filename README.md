@@ -1,128 +1,226 @@
-# White-label Store (Django)
+<p align="center">
+  <img src="docs/banner.svg" alt="White-Label Store Banner" width="100%" />
+</p>
 
-One codebase, one website per vendor. Each shop owner gets **their own** online store –
-their name, logo, colours, products, prices, policies and customers – so they are not
-dependent on a marketplace. The repository ships with a demo shop called **AURA**.
+<h1 align="center">White-Label Store — Django E-Commerce Platform</h1>
 
-## Quick start (Windows)
+<p align="center">
+  One codebase, one branded online store per vendor. Built with <strong>Django 5.2</strong>, featuring a customizable owner dashboard, size-based inventory, transactional orders, coupons, verified reviews, and <strong>Razorpay</strong> online payments — shipping with the <strong>AURA</strong> demo catalogue.
+</p>
 
-Double-click **`START_STORE.bat`**. The first run will:
+<p align="center">
+  <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License" />
+  <img src="https://img.shields.io/badge/Django-5.2.7-092E20?logo=django&logoColor=white" alt="Django 5.2.7" />
+  <img src="https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/Pillow-11.x-3b82f6" alt="Pillow" />
+  <img src="https://img.shields.io/badge/Payments-Razorpay-02042B?logo=razorpay&logoColor=white" alt="Razorpay" />
+</p>
 
-1. create a Python virtual environment and install Django + Pillow,
-2. create a `.env` file with a random `SECRET_KEY`,
-3. set up the database,
-4. ask you to create the **store owner** username and password,
-5. offer to load the AURA demo catalogue,
-6. start the site at <http://127.0.0.1:8000/>.
+---
 
-Owner dashboard: <http://127.0.0.1:8000/admin-panel/>
+## Table of Contents
 
-## Quick start (macOS / Linux)
+- [Project Overview](#project-overview)
+- [Problem Statement & Solution](#problem-statement--solution)
+- [Key Features](#key-features)
+- [Technology Stack](#technology-stack)
+- [How It Works](#how-it-works)
+- [Architecture](#architecture)
+- [Installation & Setup](#installation--setup)
+- [Running Locally](#running-locally)
+- [Razorpay & Environment Configuration](#razorpay--environment-configuration)
+- [Project Structure](#project-structure)
+- [Deployment & Additional Docs](#deployment--additional-docs)
+- [Future Improvements](#future-improvements)
+- [Contributing](#contributing)
+- [License](#license)
+
+---
+
+## Project Overview
+
+**White-Label Store** gives each independent shop owner their own customizable online storefront — complete with their store name, logo, brand colors, products, pricing, policy pages, and customers — without code changes. Every setting is controlled directly from the built-in owner dashboard (`/admin-panel/`), and the repo ships with an optional **AURA** demo catalogue (`seed_data.py`).
+
+---
+
+## Problem Statement & Solution
+
+| Problem | Proposed Solution |
+| --- | --- |
+| Independent vendors often depend on crowded marketplaces with little control over branding, pricing, or customer ownership. | Deliver a reusable, self-hosted Django e-commerce codebase where any vendor can configure branding, policies, inventory, coupons, and payments straight from `/admin-panel/`. |
+
+---
+
+## Key Features
+
+Verified from `README.md`, `apps/`, `config/urls.py`, and `.env.example`:
+
+- **No-Code Vendor Branding (`/admin-panel/`)** — Store name, tagline, logo, dynamic brand colors, announcement bar, contact info, WhatsApp widget, address, GSTIN, social links, delivery fee, free-delivery threshold, gift wrap, Cash on Delivery toggle, return window, and policy pages (shipping, returns/refunds, privacy, terms, contact).
+- **Rich Product Catalogue (`apps/products`)** — Categories & sub-categories, SKU, price & optional MRP, color, material, highlights, multiple photos, size charts, per-size stock variants, and featured flags.
+- **Session Shopping Bag (`apps/cart`)** — Stores product IDs and quantities while reading authoritative prices directly from the database.
+- **Transactional Orders & Coupons (`apps/orders`)** — Atomic stock checks and decrements during order placement; percentage or flat discount coupons with min-order, cap, expiry, and usage limits; cancelling an order restores stock automatically.
+- **Razorpay Online Payments** — Creates Razorpay orders, verifies HMAC-SHA256 signatures server-side, supports retries from *Your orders → Pay now*, handles webhook confirmation (`/payments/razorpay/webhook/`), and includes `expire_unpaid_orders` management command (30-minute expiry).
+- **Verified Buyer Reviews** — Owner can approve or hide reviews; only real buyers can submit them.
+- **Home Banners & Newsletter** — Manage hero slides and export newsletter subscribers as CSV.
+- **Optional Google Sign-In & SMTP Email** — Gracefully enabled when keys are configured in `.env`.
+- **Automated Test Suite** — Run via `python manage.py test`.
+
+---
+
+## Technology Stack
+
+Verified from `requirements.txt`, `config/`, and `apps/`:
+
+- **Backend:** Python 3.x, Django `5.2.7`
+- **Image Processing:** Pillow `>=11.0.0,<12`
+- **Database:** SQLite (local/demo default; ready for PostgreSQL/MySQL in production)
+- **Payments:** Razorpay Checkout + HMAC-SHA256 signature & webhook verification
+- **Templates & Styling:** Django HTML templates + dynamic CSS brand color injection (`templates/partials/brand_colors.html`)
+
+---
+
+## How It Works
+
+1. **Store Settings** inject brand colors, logo, contact info, and policies dynamically across the storefront templates.
+2. Customers browse products, manage their session cart (`apps/cart`), optionally apply coupons, and place orders at checkout.
+3. During checkout, `apps/orders` verifies and reserves stock inside a single database transaction using DB-authoritative pricing.
+4. For online orders, Razorpay collects payment and the backend verifies the HMAC-SHA256 signature (or webhook event) before marking the order **Paid** and sending confirmation email.
+5. Unpaid online orders expire after 30 minutes via `python manage.py expire_unpaid_orders`, returning reserved stock automatically.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    C[Customer] --> SF[apps/storefront]
+    C --> CART[apps/cart - Session Bag]
+    C --> PROD[apps/products]
+    SF & CART --> ORD[apps/orders - Transactional]
+    ORD --> RZP[Razorpay API & Webhook]
+    ORD --> DB[(Database: SQLite / Postgres)]
+    O[Store Owner] --> ADM[apps/admin_dashboard]
+    ADM --> DB
+    ADM -->|Dynamic Brand Settings| SF
+```
+
+---
+
+## Installation & Setup
+
+**Prerequisites:** Python 3.10+ recommended.
+
+### Option A — Windows One-Click Start
+
+Double-click **`START_STORE.bat`**. On first run, it automatically creates a virtual environment, installs dependencies, generates `.env` with a random `SECRET_KEY`, runs migrations, prompts for a store-owner superuser, optionally seeds the AURA demo catalogue, and starts the server.
+
+### Option B — Manual Setup (macOS / Linux / Windows)
 
 ```bash
-python -m venv venv && source venv/bin/activate
+git clone https://github.com/anushka10-18/Whitelabel-Ecommerce.git
+cd Whitelabel-Ecommerce
+
+python -m venv venv
+source venv/bin/activate      # Windows: venv\Scripts\activate
+
 pip install -r requirements.txt
 python setup_env.py
 python manage.py migrate
 python manage.py createsuperuser
-python seed_data.py          # optional demo catalogue (skipped if you already have products)
+python seed_data.py           # Optional AURA demo catalogue
+```
+
+---
+
+## Running Locally
+
+```bash
 python manage.py runserver
 ```
 
-`python manage.py test` runs the automated tests.
+- **Storefront:** `http://127.0.0.1:8000/`
+- **Owner Dashboard:** `http://127.0.0.1:8000/admin-panel/`
+- **Django Admin:** `http://127.0.0.1:8000/admin/`
+- **Run Tests:** `python manage.py test`
+- **Expire Unpaid Orders:** `python manage.py expire_unpaid_orders`
 
-## Setting up a store for a new vendor
+---
 
-Everything is done from the dashboard – no code changes:
+## Razorpay & Environment Configuration
 
-| Dashboard page | What the vendor sets |
+Copy `.env.example` to `.env` (or run `python setup_env.py`). Key environment variables:
+
+| Variable | Purpose |
 | --- | --- |
-| **Store settings** | Name, tagline, logo, brand colours, announcement bar, contact email/phone, WhatsApp number, address, GSTIN, social links, delivery fee, free-delivery limit, gift wrap, Cash on Delivery on/off, return days, and the four policy pages |
-| **Home banners** | The large slides on the home page |
-| **Categories** | Categories and sub-categories |
-| **Products** | Title, brand, SKU, price, optional MRP, colour, material, highlights, photos, size chart, sizes with stock per size, featured flag |
-| **Coupons** | Percentage or flat codes with minimum order, cap, expiry and usage limit |
-| **Reviews** | Approve or hide customer reviews (only real buyers can write one) |
-| **Orders** | Order and payment status; cancelling returns stock automatically |
-| **Subscribers** | Newsletter emails, downloadable as CSV |
+| `SECRET_KEY` | Strong random Django secret key |
+| `DEBUG` | `True` locally; **must** be `False` in production |
+| `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` | Allowed domains when deployed |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Enable online payments (leave empty for COD only) |
+| `RAZORPAY_WEBHOOK_SECRET` | Verify webhook events (`payment.captured`, `payment.failed`, `order.paid`) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional Google OAuth sign-in |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | Optional SMTP for order confirmation emails |
 
-The policy pages (shipping, returns/refunds, privacy, terms, contact) are linked in the
-footer. Payment gateways such as Razorpay check for them before activating an account.
+---
 
-## How money and stock work
+## Project Structure
 
-* Prices in the bag and at checkout are always read from the database.
-* Stock is checked and reduced inside one database transaction when the order is placed.
-* Products with sizes keep stock per size.
-* New orders start as **Pending / payment Pending**. For Cash on Delivery the owner marks
-  payment **Paid** after delivery.
-* Online payments use **Razorpay** (see below).
-* Ratings, discounts and "best seller" labels come only from real reviews, the vendor's
-  MRP and real sales.
-
-## Online payments (Razorpay)
-
-1. Create a Razorpay account, switch to **Test Mode**, and generate API keys
-   (Account & Settings → API Keys).
-2. Put them in `.env` as `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` and restart.
-   The checkout then shows **Pay online – UPI, cards, net banking, wallets**.
-   Without keys the store offers Cash on Delivery only.
-3. Test payment: in the popup choose UPI and enter `success@razorpay`
-   (or `failure@razorpay` to see a failed payment). No real money moves in test mode.
-
-How it works:
-
-* Place order → the order is saved as *payment Pending*, stock is reserved, and a Razorpay
-  order is created for the exact total.
-* The Razorpay popup opens. After payment the server checks Razorpay's signature
-  (HMAC-SHA256 with your secret). Only then is the order marked **Paid** and the
-  confirmation email sent.
-* A failed or closed payment can be retried from *Your orders → Pay now*. Unpaid online
-  orders are cancelled after **30 minutes** and their stock is returned
-  (`python manage.py expire_unpaid_orders` can also be run from a scheduler).
-* **Webhook** (after going live): Razorpay → Webhooks → URL
-  `https://<your-domain>/payments/razorpay/webhook/`, events `payment.captured`,
-  `payment.failed`, `order.paid`; put the webhook secret in `RAZORPAY_WEBHOOK_SECRET`.
-  This confirms payments even if the customer closes the browser at the wrong moment.
-* **Going live:** complete Razorpay KYC, generate **live** keys (`rzp_live_...`), replace
-  the two lines in `.env`, restart. No code changes.
-* Refunds are made from the Razorpay dashboard; then set the order's payment to *Refunded*.
-
-## Configuration (`.env`)
-
-See `.env.example`. Important keys:
-
-* `SECRET_KEY` – long random value (created by `setup_env.py`).
-* `DEBUG` – `True` only on your own computer.
-* `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` – your domain when live.
-* `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` – optional real "Sign in with Google".
-  The button is hidden when these are empty.
-* `EMAIL_HOST` … – optional SMTP for order emails. Without it emails are printed in the terminal.
-* `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` – online payments.
-
-## Put it online for a demo
-
-See **DEPLOY_PYTHONANYWHERE.md** – free hosting with a permanent database, ready in ~15 minutes.
-
-## Going live (checklist)
-
-* `DEBUG=False`, a strong `SECRET_KEY`, correct `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`.
-  HTTPS-only cookies, HSTS and HTTPS redirect switch on automatically when `DEBUG=False`.
-* Use PostgreSQL or MySQL instead of SQLite for real traffic.
-* Run `python manage.py collectstatic` and serve `staticfiles/` and `media/` from the web
-  server (e.g. Nginx) or add WhiteNoise.
-* Run with Gunicorn (Linux) behind Nginx, or a platform such as Render/Railway/PythonAnywhere.
-* Replace the sample policy text and demo images (the demo uses Unsplash photo links).
-* Never commit `.env`, `db.sqlite3`, `media/` or `venv/` (they are in `.gitignore`).
-
-## Project layout
-
+```text
+Whitelabel-Ecommerce/
+├── LICENSE                      # MIT License
+├── README.md                    # Project documentation
+├── .env.example                 # Environment variable template
+├── requirements.txt             # Django==5.2.7, Pillow
+├── manage.py                    # Django CLI entry point
+├── setup_env.py                 # Generates .env with random SECRET_KEY
+├── configure_live_env.py        # Helper for live environment setup
+├── seed_data.py                 # Optional AURA demo catalogue seeder
+├── START_STORE.bat              # Windows one-click launcher
+├── deploy_pythonanywhere.sh     # PythonAnywhere deploy script
+├── DEPLOY_PYTHONANYWHERE.md     # Deployment guide
+├── Product_Requirements.md      # Product requirements doc
+├── GIT_WORKFLOW.md              # Git workflow guide
+├── CHANGES.md                   # Changelog
+├── docs/
+│   └── banner.svg               # Repository banner
+├── config/                      # Django settings, urls, wsgi, asgi, envfile, middleware
+├── apps/
+│   ├── products/                # Products, variants/sizes, images, reviews
+│   ├── cart/                    # Session-based shopping bag
+│   ├── orders/                  # Orders, coupons, Razorpay integration & commands
+│   ├── storefront/              # Customer pages, auth, store settings, banners, policies
+│   └── admin_dashboard/         # No-code vendor owner dashboard
+├── templates/                   # Storefront, admin dashboard, email & brand partial templates
+└── static/                      # Static CSS/JS assets
 ```
-apps/products        products, sizes (variants), photos, reviews
-apps/orders          orders, coupons, order placement service
-apps/cart            session bag (stores only ids + quantities)
-apps/storefront      customer pages, accounts, store settings, banners, policy pages
-apps/admin_dashboard the store owner's dashboard
-templates/           HTML templates
-static/css/          styles (brand colours are injected from Store settings)
-```
+
+---
+
+## Deployment & Additional Docs
+
+- **[DEPLOY_PYTHONANYWHERE.md](DEPLOY_PYTHONANYWHERE.md)** — Step-by-step free demo deployment guide.
+- **[Product_Requirements.md](Product_Requirements.md)** — Detailed requirements document.
+- **[CHANGES.md](CHANGES.md)** — Recent changes and updates.
+- **[GIT_WORKFLOW.md](GIT_WORKFLOW.md)** — Repository branching & workflow notes.
+
+For production traffic, set `DEBUG=False`, switch from SQLite to PostgreSQL/MySQL, run `python manage.py collectstatic`, and serve behind Gunicorn + Nginx (never commit `.env`, `db.sqlite3`, or `media/`).
+
+---
+
+## Future Improvements
+
+- Add Docker / `docker-compose.yml` configuration for containerized deployment with PostgreSQL.
+- Add automated CI workflow (GitHub Actions) running `python manage.py test`.
+- Integrate WhiteNoise or S3-compatible media storage for cloud deployments.
+- Add invoice PDF generation and order shipment tracking webhooks.
+
+---
+
+## Contributing
+
+Contributions are welcome! Fork the repo, create a branch (`git checkout -b feature/your-feature`), run `python manage.py test`, commit your changes, and open a Pull Request.
+
+---
+
+## License
+
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.

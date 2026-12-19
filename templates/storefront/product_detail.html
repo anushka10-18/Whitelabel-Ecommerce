@@ -1,0 +1,295 @@
+{% extends 'base.html' %}
+{% block title %}{{ product.title }} — {{ store.store_name }}{% endblock %}
+{% block meta_description %}{{ product.description|truncatechars:155 }}{% endblock %}
+
+{% block content %}
+<div class="container product-page section-space pt-4 pt-lg-5">
+  <nav aria-label="breadcrumb" class="breadcrumb-nav mb-4">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'storefront:home' %}">Home</a></li>
+      {% if product.category %}<li class="breadcrumb-item"><a href="{% url 'storefront:home' %}?category={{ product.category.slug }}#products-section">{{ product.category.name }}</a></li>{% endif %}
+      {% if product.subcategory %}<li class="breadcrumb-item"><a href="{% url 'storefront:home' %}?category={{ product.category.slug }}&subcategory={{ product.subcategory.slug }}#products-section">{{ product.subcategory.name }}</a></li>{% endif %}
+      <li class="breadcrumb-item active" aria-current="page">{{ product.title|truncatechars:40 }}</li>
+    </ol>
+  </nav>
+
+  <div class="row g-4 g-lg-5 align-items-start">
+    <div class="col-lg-7">
+      <div class="gallery-layout">
+        <div class="gallery-thumbs">
+          <button class="gallery-thumb active" type="button" data-gallery="{{ product.image_url }}" aria-label="Photo 1"><img src="{{ product.image_url }}" alt=""></button>
+          {% for image in product.images.all %}
+            <button class="gallery-thumb" type="button" data-gallery="{{ image.image_url }}" aria-label="Photo {{ forloop.counter|add:1 }}"><img src="{{ image.image_url }}" alt=""></button>
+          {% endfor %}
+        </div>
+        <div class="gallery-main">
+          <img id="mainProductImage" src="{{ product.image_url }}" alt="{{ product.title }}">
+          {% if product.is_on_sale %}<span class="gallery-badge-top-left badge-deal">{{ product.discount_percent }}% OFF</span>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="product-detail-copy">
+        <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+          <span class="eyebrow mb-0">{% firstof product.brand product.category.name %}</span>
+          {% if product.sku %}<span class="fs-xs text-uppercase text-muted letter-spacing-1">SKU: {{ product.sku }}</span>{% endif %}
+        </div>
+        <h1 class="product-detail-title">{{ product.title }}</h1>
+
+        <div class="d-flex align-items-center gap-2 my-3">
+          {% if product.rating %}
+            <span class="badge bg-success fs-xs px-2 py-1">{{ product.rating }} <i class="fa-solid fa-star fs-3xs"></i></span>
+            <a href="#reviews" class="fs-xs text-muted text-decoration-underline">{{ product.review_count }} review{{ product.review_count|pluralize }}</a>
+          {% else %}
+            <a href="#reviews" class="fs-xs text-muted">No reviews yet</a>
+          {% endif %}
+        </div>
+
+        <div class="pricing-panel p-3 mb-4">
+          <div class="d-flex align-items-baseline flex-wrap gap-3">
+            <span class="fs-1 fw-bold text-dark">₹{{ product.price }}</span>
+            {% if product.is_on_sale %}
+              <span class="fs-5 text-muted text-decoration-line-through">MRP ₹{{ product.mrp }}</span>
+              <span class="badge bg-danger fs-xs px-2 py-1">{{ product.discount_percent }}% OFF</span>
+            {% endif %}
+          </div>
+          <div class="fs-xs text-muted mt-1">Inclusive of all taxes{% if product.is_on_sale %} · You save ₹{{ product.savings }}{% endif %}</div>
+        </div>
+
+        <div class="inventory-status-card mb-4">
+          {% if product.in_stock %}
+            {% if product.is_low_stock %}
+              <div class="text-danger fw-semibold fs-sm mb-1"><i class="fa-solid fa-circle-exclamation me-1"></i> Only {{ product.stock_quantity }} left in stock</div>
+            {% else %}
+              <div class="text-success fw-semibold fs-sm mb-1"><i class="fa-solid fa-circle-check me-1"></i> In stock</div>
+            {% endif %}
+            <div class="fs-xs text-muted">
+              <i class="fa-solid fa-truck-fast text-gold me-1"></i> Delivery in {{ store.delivery_estimate }} to <strong class="user-delivery-location text-dark">your address</strong>
+              <a href="#" class="text-gold text-decoration-underline ms-1" data-bs-toggle="modal" data-bs-target="#deliveryLocationModal">Change</a>
+            </div>
+          {% else %}
+            <div class="text-danger fw-semibold fs-sm"><i class="fa-solid fa-circle-xmark me-1"></i> Currently sold out</div>
+          {% endif %}
+        </div>
+
+        {% if product.in_stock %}
+          <form action="{% url 'cart:cart_add' product_id=product.id %}" method="post" id="purchaseForm">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+
+            {% if product.has_variants %}
+            <div class="product-size-selector-wrap mb-4">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fs-xs text-uppercase fw-bold text-muted">Select size: <span id="activeSizeBadge" class="text-dark"></span></span>
+                {% if product.size_chart_url %}
+                  <button type="button" class="btn btn-link p-0 fs-xs text-gold fw-semibold" data-bs-toggle="modal" data-bs-target="#sizeChartModal"><i class="fa-solid fa-ruler-combined me-1"></i> Size chart</button>
+                {% endif %}
+              </div>
+              <div class="size-options-grid d-flex flex-wrap gap-2" role="radiogroup" aria-label="Size">
+                {% for v in product.size_variants %}
+                  <label class="size-pill {% if v.stock == 0 %}disabled opacity-50{% endif %}" title="{% if v.stock == 0 %}Sold out{% elif v.stock <= 3 %}Only {{ v.stock }} left{% endif %}">
+                    <input type="radio" name="size" value="{{ v.size }}" class="visually-hidden size-radio" data-stock="{{ v.stock }}" {% if v.stock == 0 %}disabled{% endif %} required>
+                    {{ v.size }}
+                  </label>
+                {% endfor %}
+              </div>
+              <div id="sizeStockNote" class="fs-2xs text-muted mt-2"></div>
+            </div>
+            {% endif %}
+
+            <div class="d-flex gap-3 mb-3">
+              <div class="quantity-control-wrap">
+                <label for="quantity" class="fs-xs text-uppercase text-muted d-block mb-1">Quantity</label>
+                <div class="quantity-control">
+                  <button type="button" onclick="changeQty(-1)" aria-label="Decrease quantity">−</button>
+                  <input id="quantity" name="quantity" value="1" min="1" max="{{ product.stock_quantity }}" type="number">
+                  <button type="button" onclick="changeQty(1)" aria-label="Increase quantity">+</button>
+                </div>
+              </div>
+              <div class="flex-grow-1 d-flex flex-column justify-content-end">
+                <button class="btn btn-luxury dark w-100 py-3" type="submit"><i class="fa-solid fa-bag-shopping me-2"></i> Add to bag</button>
+              </div>
+            </div>
+            <button class="btn btn-gold w-100 py-3 mb-2" type="submit" name="checkout_direct" value="true"><i class="fa-solid fa-bolt me-2"></i> Buy now</button>
+          </form>
+        {% endif %}
+
+        {% if store.whatsapp_digits %}
+        <button type="button" class="btn btn-whatsapp-direct w-100 py-2 mb-3" onclick="sendWhatsappPrompt('Hi, I have a question about {{ product.title|escapejs }} (₹{{ product.price }}).')">
+          <i class="fa-brands fa-whatsapp me-2 fs-5"></i> Ask on WhatsApp
+        </button>
+        {% endif %}
+
+        <form action="{% url 'storefront:toggle_wishlist' product_id=product.id %}" method="post">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button class="wishlist-wide-btn" type="submit">
+            <i class="{% if product.id in wishlist_ids %}fa-solid text-danger{% else %}fa-regular{% endif %} fa-heart me-2"></i>
+            {% if product.id in wishlist_ids %}Saved in your wishlist{% else %}Save to wishlist{% endif %}
+          </button>
+        </form>
+
+        <div class="accordion accordion-flush detail-accordion mt-4" id="productInfo">
+          <div class="accordion-item">
+            <h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#descriptionTab">Description &amp; details</button></h2>
+            <div id="descriptionTab" class="accordion-collapse collapse show">
+              <div class="accordion-body">
+                <p class="detail-description">{{ product.description|linebreaksbr }}</p>
+                {% if product.highlight_list %}
+                  <ul class="mb-3">{% for h in product.highlight_list %}<li>{{ h }}</li>{% endfor %}</ul>
+                {% endif %}
+                <ul class="spec-list">
+                  {% if product.brand %}<li><strong>Brand:</strong> {{ product.brand }}</li>{% endif %}
+                  {% if product.color %}<li><strong>Colour:</strong> {{ product.color }}</li>{% endif %}
+                  {% if product.material %}<li><strong>Material:</strong> {{ product.material }}</li>{% endif %}
+                  {% if product.category %}<li><strong>Category:</strong> {{ product.category.name }}{% if product.subcategory %} › {{ product.subcategory.name }}{% endif %}</li>{% endif %}
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="accordion-item">
+            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#shippingTab">Delivery &amp; returns</button></h2>
+            <div id="shippingTab" class="accordion-collapse collapse">
+              <div class="accordion-body fs-sm">
+                <p class="mb-2">Delivery in {{ store.delivery_estimate }}.
+                  {% if store.free_shipping_threshold is not None %}Free delivery on orders of ₹{{ store.free_shipping_threshold|floatformat:0 }} or more.{% elif store.shipping_fee == 0 %}Free delivery.{% else %}Delivery charge ₹{{ store.shipping_fee }}.{% endif %}
+                  {% if store.cod_enabled %}Cash on Delivery available.{% endif %}</p>
+                <p class="mb-0">Returns within {{ store.return_days }} days of delivery. <a href="{% url 'storefront:info_page' 'returns' %}">Read the full policy</a>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reviews -->
+  <section class="mt-5 pt-4 border-top" id="reviews">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <h2 class="font-serif fs-4 fw-bold mb-3">Customer reviews</h2>
+        {% if product.rating %}
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="fs-2 fw-bold">{{ product.rating }}</span><i class="fa-solid fa-star text-gold fs-4"></i>
+            <span class="text-muted fs-sm">from {{ product.review_count }} review{{ product.review_count|pluralize }}</span>
+          </div>
+          {% for row in rating_rows %}
+            <div class="d-flex align-items-center gap-2 fs-xs mb-1">
+              <span style="width: 2.2rem;">{{ row.stars }} ★</span>
+              <div class="progress flex-grow-1" style="height: 8px;" role="progressbar" aria-label="{{ row.stars }} star" aria-valuenow="{{ row.pct }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-gold" style="width: {{ row.pct }}%"></div></div>
+              <span class="text-muted" style="width: 2rem;">{{ row.count }}</span>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted fs-sm">No reviews yet.</p>
+        {% endif %}
+
+        <div class="mt-4">
+          {% if can_review %}
+            <div class="card border-0 bg-light rounded-4 p-3">
+              <h3 class="fs-6 fw-bold">{% if my_review %}Update your review{% else %}Review this product{% endif %}</h3>
+              {% if my_review and not my_review.is_approved %}<p class="fs-2xs text-muted">Your review is waiting for the store to approve it.</p>{% endif %}
+              <form method="post" action="{% url 'storefront:add_product_review' product_id=product.id %}">
+                {% csrf_token %}
+                <label class="form-label fs-xs mb-1" for="id_rating">Rating</label>
+                <select name="rating" id="id_rating" class="form-select form-select-sm mb-2">
+                  {% for value, label in review_form.fields.rating.choices %}<option value="{{ value }}" {% if review_form.initial.rating == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+                <input type="text" name="title" class="form-control form-control-sm mb-2" maxlength="120" placeholder="Headline (optional)" value="{{ review_form.initial.title|default:'' }}" aria-label="Review headline">
+                <textarea name="comment" rows="3" class="form-control form-control-sm mb-2" minlength="10" maxlength="2000" required placeholder="What did you like or dislike?" aria-label="Review">{{ review_form.initial.comment|default:'' }}</textarea>
+                <button type="submit" class="btn btn-gold btn-sm rounded-pill px-3">Submit review</button>
+              </form>
+            </div>
+          {% elif not request.user.is_authenticated %}
+            <p class="fs-xs text-muted">Bought this? <a href="{% url 'storefront:user_login' %}?next={{ request.path|urlencode }}%23reviews">Sign in</a> to write a review.</p>
+          {% else %}
+            <p class="fs-xs text-muted">Only customers who bought this product can review it.</p>
+          {% endif %}
+        </div>
+      </div>
+      <div class="col-lg-8">
+        {% for review in reviews %}
+          <div class="border-bottom py-3">
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="badge bg-success fs-2xs">{{ review.rating }} ★</span>
+              {% if review.title %}<strong class="fs-sm">{{ review.title }}</strong>{% endif %}
+            </div>
+            <p class="fs-sm mb-1">{{ review.comment|linebreaksbr }}</p>
+            <span class="fs-2xs text-muted">{{ review.customer_name }} · {{ review.created_at|date:"d M Y" }}{% if review.is_verified_purchase %} · <i class="fa-solid fa-circle-check text-success"></i> Verified buyer{% endif %}</span>
+          </div>
+        {% empty %}
+          <p class="text-muted fs-sm">Be the first to share your experience after buying.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+</div>
+
+{% if related_products %}
+<section class="section-space section-muted mt-5">
+  <div class="container">
+    <div class="section-heading reveal">
+      <div><h2>You may also like</h2></div>
+      <a class="text-link" href="{% url 'storefront:home' %}?category={{ product.category.slug }}#products-section">More in {{ product.category.name }} <i class="fa-solid fa-arrow-right"></i></a>
+    </div>
+    <div class="row g-4">
+      {% for rel in related_products %}
+        <div class="col-6 col-lg-3">{% include 'storefront/_product_card.html' with product=rel %}</div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if product.size_chart_url %}
+<div class="modal fade" id="sizeChartModal" tabindex="-1" aria-labelledby="sizeChartModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 rounded-4">
+      <div class="modal-header"><h5 class="modal-title" id="sizeChartModalLabel">Size chart</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body text-center"><img src="{{ product.size_chart_url }}" alt="Size chart for {{ product.title }}" class="img-fluid"></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function changeQty(delta) {
+  const input = document.getElementById('quantity');
+  if (!input) return;
+  const max = parseInt(input.max) || 1;
+  input.value = Math.min(max, Math.max(1, (parseInt(input.value) || 1) + delta));
+}
+document.querySelectorAll('.gallery-thumb').forEach(thumb => {
+  thumb.addEventListener('click', () => {
+    document.querySelectorAll('.gallery-thumb').forEach(t => t.classList.remove('active'));
+    thumb.classList.add('active');
+    document.getElementById('mainProductImage').src = thumb.dataset.gallery;
+  });
+});
+document.querySelectorAll('.size-radio').forEach(radio => {
+  radio.addEventListener('change', () => {
+    document.querySelectorAll('.size-pill').forEach(p => p.classList.remove('active'));
+    radio.closest('.size-pill').classList.add('active');
+    document.getElementById('activeSizeBadge').textContent = radio.value;
+    const stock = parseInt(radio.dataset.stock) || 0;
+    const qty = document.getElementById('quantity');
+    qty.max = stock;
+    if (parseInt(qty.value) > stock) qty.value = stock;
+    document.getElementById('sizeStockNote').textContent = stock <= 3 ? `Only ${stock} left in this size` : '';
+  });
+});
+const purchaseForm = document.getElementById('purchaseForm');
+if (purchaseForm && document.querySelector('.size-radio')) {
+  purchaseForm.addEventListener('submit', (e) => {
+    if (!purchaseForm.querySelector('.size-radio:checked')) {
+      e.preventDefault();
+      document.getElementById('sizeStockNote').textContent = 'Please choose a size first.';
+      document.getElementById('sizeStockNote').classList.add('text-danger');
+    }
+  });
+}
+</script>
+{% endblock %}

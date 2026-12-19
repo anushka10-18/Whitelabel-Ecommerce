@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}{{ page_title }} — {{ store.store_name }}{% endblock %}
+{% block content %}
+<section class="section-space pt-4 pt-lg-5">
+  <div class="container" style="max-width: 820px;">
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb fs-xs">
+        <li class="breadcrumb-item"><a href="{% url 'storefront:home' %}">Home</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ page_title }}</li>
+      </ol>
+    </nav>
+    <h1 class="font-serif fs-2 fw-bold mb-4">{{ page_title }}</h1>
+    {% if slug == 'about' and store.about_image_url %}
+      <img src="{{ store.about_image_url }}" alt="" class="img-fluid rounded-4 mb-4">
+    {% endif %}
+    {% if slug == 'contact' %}
+      <div class="card border-0 shadow-sm rounded-4 p-4">
+        <p class="mb-3">We're happy to help with orders, sizes, returns or anything else.</p>
+        <ul class="list-unstyled d-flex flex-column gap-3 mb-0">
+          {% if store.contact_phone %}<li><i class="fa-solid fa-phone text-gold me-2"></i> <a href="tel:{{ store.contact_phone }}">{{ store.contact_phone }}</a></li>{% endif %}
+          {% if store.contact_email %}<li><i class="fa-regular fa-envelope text-gold me-2"></i> <a href="mailto:{{ store.contact_email }}">{{ store.contact_email }}</a></li>{% endif %}
+          {% if store.whatsapp_digits %}<li><i class="fa-brands fa-whatsapp text-success me-2"></i> <a href="https://wa.me/{{ store.whatsapp_digits }}" target="_blank" rel="noopener">Chat on WhatsApp</a></li>{% endif %}
+          {% if store.address %}<li><i class="fa-solid fa-location-dot text-gold me-2"></i> {{ store.address|linebreaksbr }}</li>{% endif %}
+          {% if store.gstin %}<li><i class="fa-solid fa-file-invoice text-gold me-2"></i> GSTIN: {{ store.gstin }}</li>{% endif %}
+          {% if not store.contact_phone and not store.contact_email and not store.address %}<li class="text-muted">Contact details will be added soon.</li>{% endif %}
+        </ul>
+      </div>
+    {% else %}
+      <div class="policy-body fs-sm lh-lg">{{ body|linebreaks }}</div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

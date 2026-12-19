@@ -1,0 +1,21 @@
+{% extends 'admin_dashboard/base_admin.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block admin_content %}
+<div class="mb-4">
+  <a href="{{ back_url }}" class="text-decoration-none text-muted small fw-semibold"><i class="fa-solid fa-arrow-left me-1"></i> Back</a>
+  <h3 class="fw-bold mt-2">{{ title }}</h3>
+</div>
+<div class="row"><div class="col-lg-8 col-xl-6">
+  <div class="card border-0 rounded-4 shadow-sm p-4">
+    <form method="post" {% if multipart %}enctype="multipart/form-data"{% endif %} novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger fs-xs">{{ form.non_field_errors }}</div>{% endif %}
+      {% for field in form %}{% include 'admin_dashboard/_field.html' %}{% endfor %}
+      <div class="d-flex gap-2 mt-2">
+        <button type="submit" class="btn btn-dark rounded-pill px-4"><i class="fa-solid fa-floppy-disk me-2"></i> Save</button>
+        <a href="{{ back_url }}" class="btn btn-light border rounded-pill px-4">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div></div>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends 'admin_dashboard/base_admin.html' %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4">
+  <a href="{% url 'admin_dashboard:products_list' %}" class="text-decoration-none text-muted small fw-semibold"><i class="fa-solid fa-arrow-left me-1"></i> All products</a>
+  <h3 class="fw-bold mt-2 mb-0">{{ title }}</h3>
+  {% if product %}<a href="{% url 'storefront:product_detail' slug=product.slug %}" target="_blank" rel="noopener" class="fs-xs">View on store <i class="fa-solid fa-arrow-up-right-from-square"></i></a>{% endif %}
+</div>
+
+<form method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger fs-xs">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="row g-4">
+    <div class="col-xl-8">
+      <div class="card border-0 rounded-4 shadow-sm p-4 mb-4">
+        <h5 class="fw-bold mb-3">Basic details</h5>
+        {% include 'admin_dashboard/_field.html' with field=form.title %}
+        <div class="row g-3">
+          <div class="col-md-6">{% include 'admin_dashboard/_field.html' with field=form.brand %}</div>
+          <div class="col-md-6">{% include 'admin_dashboard/_field.html' with field=form.sku %}</div>
+          <div class="col-md-6">{% include 'admin_dashboard/_field.html' with field=form.category %}</div>
+          <div class="col-md-6">{% include 'admin_dashboard/_field.html' with field=form.subcategory %}</div>
+        </div>
+        {% include 'admin_dashboard/_field.html' with field=form.description %}
+        {% include 'admin_dashboard/_field.html' with field=form.highlights %}
+        <div class="row g-3">
+          <div class="col-md-4">{% include 'admin_dashboard/_field.html' with field=form.color %}</div>
+          <div class="col-md-4">{% include 'admin_dashboard/_field.html' with field=form.color_hex %}</div>
+          <div class="col-md-4">{% include 'admin_dashboard/_field.html' with field=form.material %}</div>
+        </div>
+      </div>
+
+      <div class="card border-0 rounded-4 shadow-sm p-4 mb-4">
+        <h5 class="fw-bold mb-1">Sizes &amp; stock per size</h5>
+        <p class="fs-xs text-muted">For clothes or shoes, add one row per size. Leave all rows empty if the product has no sizes – then the stock field on the right is used.</p>
+        {{ formset.management_form }}
+        {% if formset.non_form_errors %}<div class="alert alert-danger fs-xs">{{ formset.non_form_errors }}</div>{% endif %}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead class="small text-muted"><tr><th>Size</th><th>Stock</th><th>Order</th><th class="text-center">Remove</th></tr></thead>
+            <tbody>
+              {% for f in formset %}
+                <tr>
+                  <td>{{ f.id }}{{ f.size }}{% for e in f.size.errors %}<div class="text-danger fs-2xs">{{ e }}</div>{% endfor %}</td>
+                  <td>{{ f.stock }}{% for e in f.stock.errors %}<div class="text-danger fs-2xs">{{ e }}</div>{% endfor %}</td>
+                  <td style="width: 90px;">{{ f.sort_order }}</td>
+                  <td class="text-center">{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td>
+                </tr>
+                {% if f.non_field_errors %}<tr><td colspan="4" class="text-danger fs-2xs">{{ f.non_field_errors }}</td></tr>{% endif %}
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="fs-2xs text-muted mt-2 mb-0">Need more rows? Save the product – three new empty rows appear every time.</p>
+      </div>
+
+      <div class="card border-0 rounded-4 shadow-sm p-4 mb-4">
+        <h5 class="fw-bold mb-3">Photos</h5>
+        <div class="row g-3">
+          <div class="col-md-6">
+            {% include 'admin_dashboard/_field.html' with field=form.image %}
+            {% if product and product.image %}<img src="{{ product.image_url }}" alt="" class="rounded border mt-1" style="width: 90px; height: 90px; object-fit: cover;">{% endif %}
+          </div>
+          <div class="col-md-6">{% include 'admin_dashboard/_field.html' with field=form.gallery_images %}</div>
+        </div>
+        {% if product and product.images.all %}
+          <div class="d-flex flex-wrap gap-3 mt-3">
+            {% for img in product.images.all %}
+              <div class="text-center">
+                <img src="{{ img.image_url }}" alt="" class="rounded border d-block mb-1" style="width: 90px; height: 90px; object-fit: cover;">
+                <button type="submit" form="deleteImage{{ img.pk }}" class="btn btn-link btn-sm text-danger p-0 fs-2xs">Remove</button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+        <div class="mt-3">
+          {% include 'admin_dashboard/_field.html' with field=form.size_chart %}
+          {% if product and product.size_chart_url %}<img src="{{ product.size_chart_url }}" alt="" class="rounded border" style="max-height: 90px;">{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-4">
+      <div class="card border-0 rounded-4 shadow-sm p-4 mb-4">
+        <h5 class="fw-bold mb-3">Price &amp; stock</h5>
+        {% include 'admin_dashboard/_field.html' with field=form.price %}
+        {% include 'admin_dashboard/_field.html' with field=form.mrp %}
+        {% include 'admin_dashboard/_field.html' with field=form.stock_quantity %}
+      </div>
+      <div class="card border-0 rounded-4 shadow-sm p-4 mb-4">
+        <h5 class="fw-bold mb-3">Visibility</h5>
+        <div class="form-check form-switch mb-2">{{ form.is_active }} <label class="form-check-label fw-semibold ms-1" for="{{ form.is_active.id_for_label }}">Show on store</label></div>
+        <div class="form-check form-switch">{{ form.is_featured }} <label class="form-check-label fw-semibold ms-1" for="{{ form.is_featured.id_for_label }}">Feature on home page</label></div>
+      </div>
+      <div class="d-grid gap-2">
+        <button type="submit" class="btn btn-dark rounded-pill py-2 fw-bold"><i class="fa-solid fa-floppy-disk me-2"></i> Save product</button>
+        <a href="{% url 'admin_dashboard:products_list' %}" class="btn btn-light border rounded-pill">Cancel</a>
+      </div>
+    </div>
+  </div>
+</form>
+
+{% if product %}
+  {% for img in product.images.all %}
+    <form id="deleteImage{{ img.pk }}" method="post" action="{% url 'admin_dashboard:product_image_delete' pk=product.pk image_id=img.pk %}" class="d-none">{% csrf_token %}</form>
+  {% endfor %}
+{% endif %}
+{% endblock %}

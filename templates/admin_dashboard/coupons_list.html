@@ -1,0 +1,36 @@
+{% extends 'admin_dashboard/base_admin.html' %}
+{% block title %}Coupons{% endblock %}
+{% block admin_content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+  <div><h3 class="fw-bold mb-1">Coupons</h3><p class="text-muted small mb-0">Discount codes customers can enter at checkout.</p></div>
+  <a href="{% url 'admin_dashboard:coupon_add' %}" class="btn btn-dark rounded-pill"><i class="fa-solid fa-plus me-1"></i> New coupon</a>
+</div>
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden"><div class="table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead class="table-light small"><tr><th class="ps-4">Code</th><th>Discount</th><th>Min. order</th><th>Used</th><th>Valid until</th><th>Status</th><th class="text-end pe-4">Actions</th></tr></thead>
+    <tbody>
+      {% for c in coupons %}
+      <tr>
+        <td class="ps-4"><strong class="font-monospace">{{ c.code }}</strong><div class="fs-2xs text-muted">{{ c.description }}</div></td>
+        <td>{{ c.badge }}{% if c.max_discount %}<div class="fs-2xs text-muted">max ₹{{ c.max_discount }}</div>{% endif %}</td>
+        <td>{% if c.min_order %}₹{{ c.min_order }}{% else %}—{% endif %}</td>
+        <td>{{ c.times_used }}{% if c.usage_limit %} / {{ c.usage_limit }}{% endif %}</td>
+        <td class="fs-xs">{% if c.valid_until %}{{ c.valid_until|date:"d M Y, H:i" }}{% else %}No expiry{% endif %}</td>
+        <td>
+          {% if not c.is_active %}<span class="badge bg-secondary">Off</span>
+          {% elif c.valid_until and c.valid_until < now %}<span class="badge bg-warning text-dark">Expired</span>
+          {% elif c.usage_limit and c.times_used >= c.usage_limit %}<span class="badge bg-warning text-dark">Used up</span>
+          {% else %}<span class="badge bg-success">Active</span>{% endif %}
+        </td>
+        <td class="text-end pe-4">
+          <a href="{% url 'admin_dashboard:coupon_edit' pk=c.pk %}" class="btn btn-sm btn-outline-primary" title="Edit"><i class="fa-solid fa-pen"></i></a>
+          <form method="post" action="{% url 'admin_dashboard:coupon_delete' pk=c.pk %}" class="d-inline" onsubmit="return confirm('Delete coupon {{ c.code|escapejs }}?');">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" title="Delete"><i class="fa-solid fa-trash"></i></button></form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="text-center py-5 text-muted">No coupons yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% endblock %}

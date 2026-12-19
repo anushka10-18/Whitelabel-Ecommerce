@@ -1,0 +1,244 @@
+{% extends 'base.html' %}
+{% block title %}Checkout — {{ store.store_name }}{% endblock %}
+
+{% block content %}
+<section class="checkout-section py-4 py-lg-5 bg-surface-subtle">
+  <div class="container checkout-container">
+    <div class="mb-4 pb-3 border-bottom">
+      <a href="{% url 'cart:cart_detail' %}" class="text-muted text-decoration-none fs-xs"><i class="fa-solid fa-arrow-left me-1"></i> Back to bag</a>
+      <h1 class="font-serif fs-2 fw-bold text-dark mb-0 mt-1">Checkout</h1>
+    </div>
+
+    <form method="post" id="checkoutForm" class="row g-4 g-xl-5" novalidate>
+      {% csrf_token %}
+      <div class="col-lg-7 col-xl-8">
+
+        <!-- 1. Address -->
+        <div class="checkout-block card border-0 rounded-4 shadow-sm mb-4">
+          <div class="card-header bg-white border-bottom p-3 p-md-4">
+            <h2 class="fs-5 fw-bold mb-0"><span class="checkout-step-badge">1</span> Delivery address</h2>
+          </div>
+          <div class="card-body p-3 p-md-4">
+            <p class="fs-xs text-muted">Ordering as <strong>{{ request.user.email|default:request.user.username }}</strong>.</p>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label luxury-label mb-1" for="{{ form.customer_name.id_for_label }}">Full name *</label>
+                {{ form.customer_name }}
+                {% for e in form.customer_name.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label luxury-label mb-1" for="{{ form.customer_phone.id_for_label }}">Mobile number *</label>
+                {{ form.customer_phone }}
+                {% for e in form.customer_phone.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+              </div>
+              <div class="col-12">
+                <label class="form-label luxury-label mb-1" for="{{ form.customer_email.id_for_label }}">Email (for order updates) *</label>
+                {{ form.customer_email }}
+                {% for e in form.customer_email.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+              </div>
+              <div class="col-12">
+                <label class="form-label luxury-label mb-1" for="{{ form.shipping_address.id_for_label }}">Flat / house no., building, street, area *</label>
+                {{ form.shipping_address }}
+                {% for e in form.shipping_address.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label luxury-label mb-1" for="{{ form.city.id_for_label }}">City *</label>
+                {{ form.city }}
+                {% for e in form.city.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label luxury-label mb-1" for="{{ form.state.id_for_label }}">State *</label>
+                {{ form.state }}
+                {% for e in form.state.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label luxury-label mb-1" for="{{ form.postal_code.id_for_label }}">PIN code *</label>
+                {{ form.postal_code }}
+                {% for e in form.postal_code.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+              </div>
+              <div class="col-12">
+                <span class="form-label luxury-label mb-1 d-block">Address type</span>
+                <div class="d-flex gap-3 flex-wrap">
+                  {% for radio in form.address_type %}<label class="fs-xs d-flex align-items-center gap-1">{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Gift -->
+        <div class="checkout-block card border-0 rounded-4 shadow-sm mb-4">
+          <div class="card-header bg-white border-bottom p-3 p-md-4">
+            <h2 class="fs-5 fw-bold mb-0"><span class="checkout-step-badge">2</span> Gift options <span class="fs-xs text-muted fw-normal">(optional)</span></h2>
+          </div>
+          <div class="card-body p-3 p-md-4">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" role="switch" id="id_is_gift" name="is_gift" {% if form.is_gift.value %}checked{% endif %}>
+              <label class="form-check-label fs-sm fw-bold" for="id_is_gift">This order is a gift</label>
+            </div>
+            <div id="giftDetails" class="row g-3 mt-1" {% if not form.is_gift.value %}hidden{% endif %}>
+              <div class="col-md-6">
+                <label class="form-label luxury-label mb-1" for="{{ form.gift_recipient_name.id_for_label }}">Recipient's name</label>
+                {{ form.gift_recipient_name }}
+                {% for e in form.gift_recipient_name.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label luxury-label mb-1" for="{{ form.gift_recipient_phone.id_for_label }}">Recipient's phone</label>
+                {{ form.gift_recipient_phone }}
+              </div>
+              <div class="col-12">
+                <label class="form-label luxury-label mb-1" for="{{ form.gift_message.id_for_label }}">Gift message (max 250 characters)</label>
+                {{ form.gift_message }}
+              </div>
+              {% if store.gift_wrap_enabled %}
+              <div class="col-12">
+                <label class="fs-xs d-flex align-items-center gap-2"><input type="checkbox" name="gift_wrap" id="id_gift_wrap" class="form-check-input mt-0" {% if form.gift_wrap.value %}checked{% endif %}> Gift wrap (+ ₹{{ store.gift_wrap_fee }})</label>
+              </div>
+              {% endif %}
+              <div class="col-12">
+                <label class="fs-xs d-flex align-items-center gap-2 text-muted"><input type="checkbox" name="hide_invoice_price" class="form-check-input mt-0" {% if form.hide_invoice_price.value %}checked{% endif %}> Don't show prices on the packing slip</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Payment -->
+        <div class="checkout-block card border-0 rounded-4 shadow-sm mb-4">
+          <div class="card-header bg-white border-bottom p-3 p-md-4">
+            <h2 class="fs-5 fw-bold mb-0"><span class="checkout-step-badge">3</span> Payment</h2>
+          </div>
+          <div class="card-body p-3 p-md-4">
+            {% if payment_choices %}
+              <div class="d-flex flex-column gap-3">
+                {% for value, label in payment_choices %}
+                  <label class="payment-mode-card border rounded-3 p-3 d-flex align-items-start gap-3">
+                    <input type="radio" name="payment_method" value="{{ value }}" class="form-check-input mt-1 payment-radio" {% if form.payment_method.value == value or forloop.first and not form.payment_method.value %}checked{% endif %}>
+                    <div class="flex-grow-1">
+                      <strong class="fs-sm text-dark d-block">{{ label }}</strong>
+                      {% if value == 'Cash on Delivery' %}
+                        <span class="fs-xs text-muted">Pay in cash or UPI when the order is delivered.</span>
+                      {% else %}
+                        <span class="fs-xs text-muted">Secure payment by Razorpay. You'll pay in the next step.</span>
+                        <div class="d-flex flex-wrap gap-1 mt-2">
+                          <span class="badge bg-light text-dark border fw-normal">UPI</span>
+                          <span class="badge bg-light text-dark border fw-normal">Cards</span>
+                          <span class="badge bg-light text-dark border fw-normal">Net banking</span>
+                          <span class="badge bg-light text-dark border fw-normal">Wallets</span>
+                        </div>
+                      {% endif %}
+                    </div>
+                  </label>
+                {% endfor %}
+              </div>
+              {% for e in form.payment_method.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+              {% if request.user.is_staff and not online_payments_enabled %}
+                <div class="alert alert-secondary fs-xs mt-3 mb-0"><strong>Store owner note:</strong> online payment isn't shown because Razorpay keys aren't set up. See Dashboard → Store settings. (Customers don't see this note.)</div>
+              {% endif %}
+            {% else %}
+              <div class="alert alert-warning fs-sm mb-0">This store isn't accepting orders online right now. Please contact the store.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary -->
+      <div class="col-lg-5 col-xl-4">
+        <aside class="checkout-sidebar-sticky">
+          <div class="card border-0 rounded-4 shadow-sm bg-white p-4 mb-3">
+            <h3 class="fs-5 fw-bold mb-3 d-flex justify-content-between align-items-center">Order summary <span class="badge bg-dark fs-xs">{{ cart|length }} item{{ cart|length|pluralize }}</span></h3>
+
+            <div class="checkout-items-preview-box mb-3">
+              {% for item in cart %}
+                <div class="d-flex align-items-center justify-content-between gap-3 py-2 border-bottom">
+                  <img src="{{ item.product.image_url }}" alt="" class="rounded-2" style="width: 46px; height: 46px; object-fit: cover;">
+                  <div class="flex-grow-1 overflow-hidden">
+                    <strong class="fs-xs text-dark text-truncate d-block">{{ item.product.title }}</strong>
+                    <span class="fs-2xs text-muted">{{ item.quantity }} × ₹{{ item.price }}{% if item.size %} · Size {{ item.size }}{% endif %}</span>
+                  </div>
+                  <strong class="fs-xs text-dark">₹{{ item.total_price }}</strong>
+                </div>
+              {% endfor %}
+            </div>
+
+            <div class="coupon-box p-3 bg-light rounded-3 border mb-3">
+              <label class="form-label luxury-label mb-1" for="couponCodeInput">Coupon code</label>
+              {% if applied_coupon %}
+                <div class="d-flex justify-content-between align-items-center">
+                  <span class="fs-xs text-success fw-bold"><i class="fa-solid fa-circle-check me-1"></i>{{ applied_coupon }} applied</span>
+                  <button type="submit" name="action" value="remove_coupon" formnovalidate class="btn btn-link btn-sm text-danger p-0">Remove</button>
+                </div>
+                <input type="hidden" name="coupon_code" value="{{ applied_coupon }}">
+              {% else %}
+                <div class="input-group input-group-sm">
+                  <input type="text" id="couponCodeInput" name="coupon_code" class="form-control text-uppercase" placeholder="Enter code" maxlength="30">
+                  <button type="submit" name="action" value="apply_coupon" formnovalidate class="btn btn-gold btn-sm px-3 fw-bold">Apply</button>
+                </div>
+                {% if suggested_coupons %}
+                  <div class="d-flex flex-wrap gap-1 mt-2">
+                    {% for c in suggested_coupons %}
+                      <button type="button" class="badge bg-white text-dark border p-1 px-2 fs-2xs rounded-pill" onclick="document.getElementById('couponCodeInput').value='{{ c.code|escapejs }}'" title="{{ c.description }}">{{ c.code }} · {{ c.badge }}{% if c.min_order %} over ₹{{ c.min_order|floatformat:0 }}{% endif %}</button>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              {% endif %}
+            </div>
+
+            <div class="price-breakdown-table mb-3 fs-xs">
+              <div class="d-flex justify-content-between mb-2"><span class="text-muted">Subtotal</span><strong>₹{{ totals.subtotal }}</strong></div>
+              {% if totals.discount %}<div class="d-flex justify-content-between mb-2 text-success"><span>Coupon {{ applied_coupon }}</span><strong>−₹{{ totals.discount }}</strong></div>{% endif %}
+              <div class="d-flex justify-content-between mb-2"><span class="text-muted">Delivery</span>{% if totals.shipping %}<span>₹{{ totals.shipping }}</span>{% else %}<span class="text-success fw-bold">Free</span>{% endif %}</div>
+              <div id="giftWrapRow" {% if not totals.gift_wrap %}hidden{% endif %}><div class="d-flex justify-content-between mb-2"><span class="text-muted">Gift wrap</span><span>₹{{ store.gift_wrap_fee }}</span></div></div>
+              <hr class="my-3">
+              <div class="d-flex justify-content-between align-items-center">
+                <div><strong class="fs-5 d-block text-dark">Total</strong><span class="fs-2xs text-muted">Inclusive of all taxes</span></div>
+                <strong class="fs-3 text-gold" id="grandTotal">₹{{ totals.total }}</strong>
+              </div>
+            </div>
+
+            <button type="submit" name="action" value="place_order" id="placeOrderBtn" class="btn btn-gold w-100 py-3 rounded-pill fw-bold" {% if not payment_choices %}disabled{% endif %}>
+              <span id="placeOrderLabel">Place order</span>
+            </button>
+            <p class="fs-2xs text-muted text-center mt-2 mb-0">By placing the order you agree to our <a href="{% url 'storefront:info_page' 'terms' %}">terms</a> and <a href="{% url 'storefront:info_page' 'returns' %}">refund policy</a>.</p>
+          </div>
+        </aside>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const base = parseFloat('{{ totals_without_gift.total|stringformat:".2f" }}');
+  const fee = parseFloat('{{ store.gift_wrap_fee|stringformat:".2f" }}');
+  const gift = document.getElementById('id_is_gift');
+  const details = document.getElementById('giftDetails');
+  const wrap = document.getElementById('id_gift_wrap');
+  const row = document.getElementById('giftWrapRow');
+  const total = document.getElementById('grandTotal');
+  function refresh() {
+    details.hidden = !gift.checked;
+    const wrapped = gift.checked && wrap && wrap.checked;
+    row.hidden = !wrapped;
+    total.textContent = '₹' + (base + (wrapped ? fee : 0)).toFixed(2);
+  }
+  const label = document.getElementById('placeOrderLabel');
+  function refreshButton() {
+    const chosen = document.querySelector('.payment-radio:checked');
+    if (label && chosen) label.textContent = chosen.value === 'Online Payment' ? 'Continue to payment' : 'Place order';
+  }
+  document.querySelectorAll('.payment-radio').forEach(r => r.addEventListener('change', refreshButton));
+  refreshButton();
+  gift.addEventListener('change', refresh);
+  if (wrap) wrap.addEventListener('change', refresh);
+  refresh();
+  document.getElementById('checkoutForm').addEventListener('submit', function (e) {
+    const btn = e.submitter;
+    if (btn && btn.id === 'placeOrderBtn') {
+      setTimeout(() => { btn.disabled = true; btn.textContent = 'Please wait…'; }, 0);
+    }
+  });
+})();
+</script>
+{% endblock %}

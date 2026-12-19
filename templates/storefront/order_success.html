@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}Order {{ order.order_number }} — {{ store.store_name }}{% endblock %}
+
+{% block content %}
+<section class="success-page section-space pt-4 pt-lg-5">
+  <div class="container">
+    <div class="success-card-main mx-auto max-w-850 p-4 p-md-5 bg-white border">
+      <div class="text-center mb-5">
+        {% if order.status == 'Cancelled' %}
+          <i class="fa-solid fa-circle-xmark text-danger fs-1 mb-3"></i>
+          <h1 class="success-title mb-2">Order cancelled</h1>
+          {% if order.is_online and not order.is_paid %}<p class="text-muted fs-sm">The payment was not completed in time, so the items were released.</p>{% endif %}
+        {% elif order.awaiting_online_payment %}
+          <i class="fa-solid fa-clock text-warning fs-1 mb-3"></i>
+          <h1 class="success-title mb-2">Payment pending</h1>
+          <p class="text-muted fs-sm mb-3">Your order is reserved for 30 minutes. Complete the payment to confirm it.</p>
+          <a href="{% url 'storefront:order_pay' order_number=order.order_number %}" class="btn btn-gold rounded-pill px-5 py-2 fw-bold mb-2">Pay ₹{{ order.total_amount }} now</a>
+        {% else %}
+          <i class="fa-solid fa-circle-check text-success fs-1 mb-3"></i>
+          <h1 class="success-title mb-2">Thank you for your order!</h1>
+        {% endif %}
+        <p class="text-muted fs-sm mb-0">Order <strong>{{ order.order_number }}</strong> · placed {{ order.created_at|date:"d M Y, h:i A" }}.{% if order.is_cod or order.is_paid %} A confirmation was sent to <strong>{{ order.customer_email }}</strong>.{% endif %}</p>
+      </div>
+
+      {% if order.status != 'Cancelled' and not order.awaiting_online_payment %}
+      <div class="tracking-progress-widget p-4 bg-light rounded border mb-5">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <span class="fs-xs text-uppercase letter-spacing-1 fw-bold text-dark">Status: {{ order.get_status_display }}</span>
+          <span class="fs-xs text-muted">Expected delivery: <strong>{{ store.delivery_estimate }}</strong></span>
+        </div>
+        <div class="tracking-stepper d-flex align-items-center justify-content-between position-relative">
+          <div class="stepper-node active text-center"><div class="node-circle"><i class="fa-solid fa-check"></i></div><span class="node-label">Placed</span></div>
+          <div class="stepper-line {% if order.status != 'Pending' %}active{% endif %}"></div>
+          <div class="stepper-node {% if order.status != 'Pending' %}active{% endif %} text-center"><div class="node-circle"><i class="fa-solid fa-box-archive"></i></div><span class="node-label">Packing</span></div>
+          <div class="stepper-line {% if order.status == 'Shipped' or order.status == 'Delivered' %}active{% endif %}"></div>
+          <div class="stepper-node {% if order.status == 'Shipped' or order.status == 'Delivered' %}active{% endif %} text-center"><div class="node-circle"><i class="fa-solid fa-truck-fast"></i></div><span class="node-label">Shipped</span></div>
+          <div class="stepper-line {% if order.status == 'Delivered' %}active{% endif %}"></div>
+          <div class="stepper-node {% if order.status == 'Delivered' %}active{% endif %} text-center"><div class="node-circle"><i class="fa-solid fa-house-chimney"></i></div><span class="node-label">Delivered</span></div>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="row g-4 pb-4 mb-4 border-bottom">
+        <div class="col-6 col-md-3"><span class="fs-xs text-uppercase text-muted d-block mb-1">Order number</span><strong class="font-monospace fs-sm">{{ order.order_number }}</strong></div>
+        <div class="col-6 col-md-3"><span class="fs-xs text-uppercase text-muted d-block mb-1">Payment</span><strong class="fs-sm">{{ order.payment_method }}</strong></div>
+        <div class="col-6 col-md-3"><span class="fs-xs text-uppercase text-muted d-block mb-1">Payment status</span><strong class="fs-sm {% if order.is_paid %}text-success{% elif order.payment_status == 'Failed' %}text-danger{% endif %}">{% if order.is_cod and not order.is_paid %}Pay on delivery{% else %}{{ order.get_payment_status_display }}{% endif %}</strong>{% if order.razorpay_payment_id and order.is_paid %}<div class="fs-2xs text-muted">Ref: {{ order.razorpay_payment_id }}</div>{% endif %}</div>
+        <div class="col-6 col-md-3"><span class="fs-xs text-uppercase text-muted d-block mb-1">Total</span><strong class="fs-sm text-gold">₹{{ order.total_amount }}</strong></div>
+      </div>
+
+      <div class="mb-5">
+        <h3 class="fs-5 fw-bold mb-3">Items</h3>
+        <div class="table-responsive">
+          <table class="table table-borderless align-middle receipt-table">
+            <thead class="border-bottom text-muted fs-xs text-uppercase">
+              <tr><th scope="col">Item</th><th scope="col" class="text-center">Qty</th><th scope="col" class="text-end">Price</th><th scope="col" class="text-end">Total</th></tr>
+            </thead>
+            <tbody>
+              {% for item in order.items.all %}
+                <tr class="border-bottom">
+                  <td>
+                    <div class="d-flex align-items-center gap-3">
+                      {% if item.product %}<img src="{{ item.product.image_url }}" alt="" class="receipt-item-thumb">{% endif %}
+                      <div>
+                        {% if item.product and item.product.is_active %}<a href="{% url 'storefront:product_detail' slug=item.product.slug %}" class="fs-sm fw-bold text-dark text-decoration-none">{{ item.display_title }}</a>{% else %}<strong class="fs-sm">{{ item.display_title }}</strong>{% endif %}
+                        {% if item.size %}<div class="fs-2xs text-muted">Size: {{ item.size }}</div>{% endif %}
+                      </div>
+                    </div>
+                  </td>
+                  <td class="text-center fs-sm">{{ item.quantity }}</td>
+                  <td class="text-end fs-sm">₹{{ item.price_at_purchase }}</td>
+                  <td class="text-end fs-sm fw-bold">₹{{ item.subtotal }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot class="fs-sm">
+              <tr><td colspan="3" class="text-end text-muted pt-2">Subtotal</td><td class="text-end pt-2">₹{{ order.subtotal_amount }}</td></tr>
+              {% if order.discount_amount %}<tr><td colspan="3" class="text-end text-success">Coupon {{ order.coupon_code }}</td><td class="text-end text-success">−₹{{ order.discount_amount }}</td></tr>{% endif %}
+              <tr><td colspan="3" class="text-end text-muted">Delivery</td><td class="text-end">{% if order.shipping_amount %}₹{{ order.shipping_amount }}{% else %}Free{% endif %}</td></tr>
+              {% if order.gift_wrap_amount %}<tr><td colspan="3" class="text-end text-muted">Gift wrap</td><td class="text-end">₹{{ order.gift_wrap_amount }}</td></tr>{% endif %}
+              <tr><td colspan="3" class="text-end fs-5 fw-bold pt-3 border-top">Total</td><td class="text-end fs-5 fw-bold text-gold pt-3 border-top">₹{{ order.total_amount }}</td></tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      {% if order.is_gift %}
+        <div class="p-4 bg-light rounded border mb-4">
+          <h4 class="fs-6 text-uppercase fw-bold mb-2"><i class="fa-solid fa-gift text-gold me-2"></i>Gift for {{ order.gift_recipient_name }}</h4>
+          {% if order.gift_message %}<p class="fst-italic fs-sm mb-1">“{{ order.gift_message }}”</p>{% endif %}
+          <span class="fs-2xs text-muted">{% if order.gift_wrap %}Gift wrapped{% endif %}{% if order.hide_invoice_price %} · Prices hidden on packing slip{% endif %}</span>
+        </div>
+      {% endif %}
+
+      <div class="p-4 bg-light rounded border mb-5">
+        <h4 class="fs-6 text-uppercase fw-bold mb-2"><i class="fa-solid fa-location-dot text-gold me-2"></i>Delivering to</h4>
+        <p class="fs-sm mb-0"><strong>{{ order.customer_name }}</strong> · {{ order.customer_phone }}<br>{{ order.shipping_address }}<br>{{ order.city }}{% if order.state %}, {{ order.state }}{% endif %} – {{ order.postal_code }}</p>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 print-hide">
+        <button class="btn btn-outline-dark px-4 py-2" type="button" onclick="window.print()"><i class="fa-solid fa-print me-2"></i>Print</button>
+        <div class="d-flex gap-2 flex-wrap">
+          <a class="btn btn-outline-secondary px-4 py-2" href="{% url 'storefront:my_orders' %}">All my orders</a>
+          <a class="btn btn-gold px-4 py-2 fw-bold" href="{% url 'storefront:home' %}">Continue shopping</a>
+        </div>
+      </div>
+      {% if store.contact_phone or store.contact_email %}
+        <p class="fs-xs text-muted mt-4 mb-0 text-center">Need help with this order? Contact {{ store.store_name }} at {{ store.contact_phone }}{% if store.contact_phone and store.contact_email %} or {% endif %}{{ store.contact_email }}.</p>
+      {% endif %}
+    </div>
+
+    {% if recommendations %}
+      <div class="max-w-850 mx-auto mt-5 pt-4 print-hide">
+        <h3 class="font-serif fs-4 fw-bold mb-4">You may also like</h3>
+        <div class="row g-3">
+          {% for product in recommendations %}<div class="col-6 col-md-3">{% include 'storefront/_product_card.html' %}</div>{% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,67 @@
+<div class="whatsapp-widget-container" id="storeWhatsappWidget">
+  <div class="whatsapp-chat-box" id="whatsappChatBox" aria-hidden="true">
+    <div class="whatsapp-chat-header d-flex align-items-center justify-content-between p-3">
+      <div class="d-flex align-items-center gap-3">
+        <div class="whatsapp-avatar position-relative">
+          <div class="avatar-circle"><i class="fa-solid fa-store text-white"></i></div>
+        </div>
+        <div class="store-info">
+          <strong class="store-name text-white fs-sm d-block">{{ store.store_name }}</strong>
+          <span class="reply-status fs-2xs text-white-50">Chat with us on WhatsApp</span>
+        </div>
+      </div>
+      <button type="button" class="btn-close-chat" id="closeWhatsappChat" aria-label="Close chat"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <div class="whatsapp-chat-body p-3">
+      <div class="chat-bubble incoming">
+        <p class="mb-0">Hi! 👋 Have a question about a product, size or your order? Send us a message.</p>
+      </div>
+      {% if product %}
+      <div class="chat-product-preview p-2 my-2 rounded-3 border bg-white d-flex align-items-center gap-2">
+        <img src="{{ product.image_url }}" alt="" class="rounded-2" style="width: 44px; height: 44px; object-fit: cover;">
+        <div class="flex-grow-1 overflow-hidden">
+          <strong class="fs-xs text-dark d-block text-truncate">{{ product.title }}</strong>
+          <span class="text-gold fw-bold fs-xs">₹{{ product.price }}</span>
+        </div>
+      </div>
+      {% endif %}
+      <div class="quick-prompts mt-3 d-flex flex-column gap-2">
+        {% if product %}
+        <button type="button" class="quick-prompt-btn text-start" onclick="sendWhatsappPrompt('Hi, I have a question about {{ product.title|escapejs }} (₹{{ product.price }}).')">💬 Ask about this product</button>
+        {% endif %}
+        <button type="button" class="quick-prompt-btn text-start" onclick="sendWhatsappPrompt('Hi, I would like to know the status of my order.')">📦 Where is my order?</button>
+        <button type="button" class="quick-prompt-btn text-start" onclick="sendWhatsappPrompt('Hi, I need help choosing a size.')">📏 Help with sizes</button>
+      </div>
+    </div>
+
+    <div class="whatsapp-chat-footer p-2 border-top bg-white">
+      <form id="whatsappCustomForm" class="d-flex align-items-center gap-2">
+        <input type="text" id="whatsappUserInput" class="form-control form-control-sm whatsapp-input" placeholder="Type your question..." aria-label="Message">
+        <button type="submit" class="btn btn-whatsapp-send" aria-label="Send on WhatsApp"><i class="fa-solid fa-paper-plane"></i></button>
+      </form>
+    </div>
+  </div>
+
+  <button type="button" class="whatsapp-float-btn" id="toggleWhatsappChat" aria-label="Chat on WhatsApp">
+    <div class="whatsapp-icon-wrap position-relative"><i class="fa-brands fa-whatsapp"></i></div>
+    <span class="whatsapp-label d-none d-md-inline-block">Chat with us</span>
+  </button>
+</div>
+<script>
+(function () {
+  const box = document.getElementById('whatsappChatBox');
+  const input = document.getElementById('whatsappUserInput');
+  function setOpen(open) { box.classList.toggle('active', open); box.setAttribute('aria-hidden', open ? 'false' : 'true'); if (open) setTimeout(() => input && input.focus(), 150); }
+  document.getElementById('toggleWhatsappChat').addEventListener('click', () => setOpen(!box.classList.contains('active')));
+  document.getElementById('closeWhatsappChat').addEventListener('click', () => setOpen(false));
+  document.getElementById('whatsappCustomForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = (input.value || '').trim();
+    if (!text) { input.focus(); return; }
+    sendWhatsappPrompt(text);
+    input.value = '';
+    setOpen(false);
+  });
+})();
+</script>

@@ -1,0 +1,27 @@
+{% autoescape off %}Hello {{ order.customer_name }},
+
+Thank you for your order from {{ store.store_name }}.
+
+Order number: {{ order.order_number }}
+Placed on: {{ order.created_at|date:"d M Y, h:i A" }}
+Payment: {{ order.payment_method }} ({{ order.payment_status }})
+
+Items:
+{% for item in items %}- {{ item.display_title }}{% if item.size %} (Size {{ item.size }}){% endif %} x {{ item.quantity }} = Rs. {{ item.subtotal }}
+{% endfor %}
+Subtotal: Rs. {{ order.subtotal_amount }}{% if order.discount_amount %}
+Coupon {{ order.coupon_code }}: -Rs. {{ order.discount_amount }}{% endif %}
+Delivery: {% if order.shipping_amount %}Rs. {{ order.shipping_amount }}{% else %}Free{% endif %}{% if order.gift_wrap_amount %}
+Gift wrap: Rs. {{ order.gift_wrap_amount }}{% endif %}
+Total: Rs. {{ order.total_amount }}
+
+Delivering to:
+{{ order.customer_name }}, {{ order.customer_phone }}
+{{ order.shipping_address }}
+{{ order.city }}, {{ order.state }} - {{ order.postal_code }}
+
+Expected delivery: {{ store.delivery_estimate }}.
+{% if store.contact_phone or store.contact_email %}Questions? Contact us at {{ store.contact_phone }} {{ store.contact_email }}{% endif %}
+
+{{ store.store_name }}
+{% endautoescape %}

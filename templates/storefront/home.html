@@ -1,0 +1,333 @@
+{% extends 'base.html' %}
+{% block title %}{% if query %}Search: “{{ query }}” — {{ store.store_name }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+
+{% block content %}
+
+{% if is_landing %}
+  {% if categories %}
+  <section class="category-bubble-strip">
+    <div class="container">
+      <div class="bubble-scroll-wrap d-flex align-items-center gap-3 overflow-x-auto py-3">
+        {% for cat in categories %}
+          <a href="{% url 'storefront:home' %}?category={{ cat.slug }}#products-section" class="bubble-item text-center text-decoration-none">
+            <div class="bubble-circle"><img src="{{ cat.image_url }}" alt="" loading="lazy"></div>
+            <span class="bubble-label">{{ cat.name }}</span>
+          </a>
+        {% endfor %}
+        {% if deal_products %}
+        <a href="?on_sale=1#products-section" class="bubble-item text-center text-decoration-none">
+          <div class="bubble-circle bubble-deals"><i class="fa-solid fa-tag text-gold"></i></div>
+          <span class="bubble-label fw-bold">Offers</span>
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="hero-shell">
+    <div class="container">
+      {% if banners %}
+      <div id="storeHero" class="carousel slide hero-carousel" data-bs-ride="carousel" data-bs-interval="5500">
+        <div class="carousel-inner">
+          {% for banner in banners %}
+          <div class="carousel-item {% if forloop.first %}active{% endif %}">
+            <div class="hero-panel" {% if banner.image_url %}style="background: linear-gradient(110deg, rgba(11,15,25,.92) 0%, rgba(15,23,42,.65) 60%, rgba(15,23,42,.3) 100%), url('{{ banner.image_url }}') center/cover;"{% endif %}>
+              <div class="hero-copy">
+                <h1>{{ banner.title }}{% if banner.highlight %}<br><em>{{ banner.highlight }}</em>{% endif %}</h1>
+                {% if banner.subtitle %}<p>{{ banner.subtitle }}</p>{% endif %}
+                {% if banner.button_text %}
+                <div class="hero-actions">
+                  <a class="btn-luxury gold" href="{{ banner.button_link|default:'#products-section' }}">{{ banner.button_text }} <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% if banners|length > 1 %}
+        <button class="hero-control hero-prev" type="button" data-bs-target="#storeHero" data-bs-slide="prev" aria-label="Previous"><i class="fa-solid fa-arrow-left"></i></button>
+        <button class="hero-control hero-next" type="button" data-bs-target="#storeHero" data-bs-slide="next" aria-label="Next"><i class="fa-solid fa-arrow-right"></i></button>
+        <div class="hero-indicators carousel-indicators">
+          {% for banner in banners %}<button type="button" data-bs-target="#storeHero" data-bs-slide-to="{{ forloop.counter0 }}" {% if forloop.first %}class="active" aria-current="true"{% endif %} aria-label="Slide {{ forloop.counter }}"></button>{% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="hero-panel hero-panel-plain">
+        <div class="hero-copy">
+          <h1>{{ store.store_name }}{% if store.tagline %}<br><em>{{ store.tagline }}</em>{% endif %}</h1>
+          <div class="hero-actions"><a class="btn-luxury gold" href="#products-section">Shop now <i class="fa-solid fa-arrow-right"></i></a></div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if featured_products %}
+  <section class="section-space pb-4" id="featured">
+    <div class="container">
+      <div class="section-heading reveal">
+        <div><span class="eyebrow">HANDPICKED</span><h2>Featured</h2></div>
+      </div>
+      <div class="product-strip product-rail">
+        {% for product in featured_products %}{% include 'storefront/_product_card.html' %}{% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if deal_products %}
+  <section class="section-space section-muted py-5" id="deals">
+    <div class="container">
+      <div class="section-heading reveal">
+        <div><span class="eyebrow"><i class="fa-solid fa-tag me-1"></i> OFFERS</span><h2>On sale now</h2></div>
+        <a class="text-link" href="?on_sale=1#products-section">See all offers <i class="fa-solid fa-arrow-right"></i></a>
+      </div>
+      <div class="product-strip product-rail">
+        {% for product in deal_products %}{% include 'storefront/_product_card.html' %}{% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if best_sellers %}
+  <section class="section-space py-5" id="best-sellers">
+    <div class="container">
+      <div class="section-heading reveal">
+        <div><span class="eyebrow"><i class="fa-solid fa-crown me-1"></i> CUSTOMER FAVOURITES</span><h2>Best sellers</h2>
+          <p class="section-subtitle">Our most-ordered products.</p></div>
+      </div>
+      <div class="product-strip product-rail">
+        {% for product in best_sellers %}{% include 'storefront/_product_card.html' %}{% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+{% elif query %}
+  <section class="search-hero-strip py-4 border-bottom">
+    <div class="container">
+      <h1 class="font-serif mb-1 fs-3">Results for <span class="text-gold">“{{ query }}”</span></h1>
+      <p class="text-muted fs-sm mb-0">{{ products|length }} product{{ products|length|pluralize }} found.</p>
+    </div>
+  </section>
+{% endif %}
+
+<section class="shop-section pt-4" id="shop">
+  <div class="container" id="products-section">
+    {% if active_filters %}
+      <div class="active-filter-strip p-3 mb-4 bg-white border rounded d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="fs-xs text-uppercase fw-bold text-muted me-1"><i class="fa-solid fa-sliders me-1 text-gold"></i> Filters:</span>
+          {% for f in active_filters %}
+            <a href="{{ f.remove_url }}" class="badge bg-gold-light text-dark border border-gold d-inline-flex align-items-center gap-2 py-2 px-3 rounded-pill fs-xs text-decoration-none" title="Remove filter">
+              {{ f.label }} <i class="fa-solid fa-xmark text-danger"></i>
+            </a>
+          {% endfor %}
+        </div>
+        <a href="{% url 'storefront:home' %}#products-section" class="btn btn-sm btn-outline-danger px-3 py-1 fs-xs rounded-pill">Clear all</a>
+      </div>
+    {% endif %}
+
+    <div class="row g-4">
+      <div class="col-lg-3">
+        <button class="btn btn-outline-dark w-100 d-lg-none mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#filterSidebar" aria-expanded="false" aria-controls="filterSidebar">
+          <i class="fa-solid fa-filter me-1"></i> Filters{% if active_filters %} ({{ active_filters|length }}){% endif %}
+        </button>
+        <aside class="catalog-sidebar sticky-sidebar collapse d-lg-block" id="filterSidebar">
+          <div class="filter-group mb-4">
+            <h4 class="filter-title">Category</h4>
+            <ul class="filter-list">
+              {% for item in category_facets %}
+                <li>
+                  <a href="{{ item.url }}" class="{% if item.is_active %}active font-bold text-gold{% endif %}"><span>{{ item.category.name }}</span><span class="count">{{ item.count }}</span></a>
+                  {% if item.is_active and item.category.subcategories.all %}
+                    <ul class="subfilter-list ms-3 mt-1">
+                      {% for sub in item.category.subcategories.all %}
+                        <li><a href="?category={{ item.category.slug }}&subcategory={{ sub.slug }}{% if query %}&q={{ query|urlencode }}{% endif %}#products-section" class="{% if selected_subcategory_slug == sub.slug %}active text-gold font-bold{% endif %}">• {{ sub.name }}</a></li>
+                      {% endfor %}
+                    </ul>
+                  {% endif %}
+                </li>
+              {% empty %}
+                <li class="text-muted fs-xs">No categories yet.</li>
+              {% endfor %}
+            </ul>
+          </div>
+
+          {% if brand_facets %}
+          <div class="filter-group mb-4">
+            <h4 class="filter-title">Brand</h4>
+            <ul class="filter-list">
+              {% for b in brand_facets %}
+                <li><a href="{{ b.url }}" class="filter-check-link {% if b.is_active %}active{% endif %}"><span class="d-flex align-items-center"><span class="check-box-icon"><i class="fa-solid fa-check"></i></span><span>{{ b.name }}</span></span><span class="count">{{ b.count }}</span></a></li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+
+          {% if color_facets %}
+          <div class="filter-group mb-4">
+            <h4 class="filter-title">Colour</h4>
+            <div class="color-swatches-grid">
+              {% for c in color_facets %}
+                <a href="{{ c.url }}" class="color-swatch-item {% if c.is_active %}active{% endif %}">
+                  <span class="color-swatch-circle" style="background-color: {{ c.hex|default:'#cbd5e1' }};"></span>
+                  <span class="flex-grow-1">{{ c.name }}</span><span class="count">{{ c.count }}</span>
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="filter-group mb-4">
+            <h4 class="filter-title">Price</h4>
+            <div class="price-buckets mb-3">
+              {% for pb in price_facets %}{% if pb.count or pb.is_active %}
+                <a href="{{ pb.url }}" class="price-bucket-item d-flex justify-content-between align-items-center {% if pb.is_active %}active font-bold text-gold{% endif %}"><span>{{ pb.label }}</span><span class="count">{{ pb.count }}</span></a>
+              {% endif %}{% endfor %}
+            </div>
+            <form method="get" action="{% url 'storefront:home' %}#products-section" class="custom-price-inputs p-2 bg-light rounded border">
+              {% for key, value in request.GET.items %}{% if key != 'min_price' and key != 'max_price' and key != 'price_range' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <input type="number" name="min_price" class="form-control form-control-sm" placeholder="Min ₹" value="{{ min_price }}" min="0" aria-label="Minimum price">
+                <span class="text-muted">–</span>
+                <input type="number" name="max_price" class="form-control form-control-sm" placeholder="Max ₹" value="{{ max_price }}" min="0" aria-label="Maximum price">
+              </div>
+              <button type="submit" class="btn btn-sm btn-dark w-100 py-1">Apply</button>
+            </form>
+          </div>
+
+          {% if material_facets %}
+          <div class="filter-group mb-4">
+            <h4 class="filter-title">Material</h4>
+            <ul class="filter-list">
+              {% for m in material_facets %}
+                <li><a href="{{ m.url }}" class="filter-check-link {% if m.is_active %}active{% endif %}"><span class="d-flex align-items-center"><span class="check-box-icon"><i class="fa-solid fa-check"></i></span><span class="fs-xs">{{ m.name }}</span></span><span class="count">{{ m.count }}</span></a></li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+
+          {% if discount_facets %}
+          <div class="filter-group mb-4">
+            <h4 class="filter-title">Discount</h4>
+            <ul class="filter-list">
+              {% for d in discount_facets %}
+                <li><a href="{{ d.url }}" class="{% if d.is_active %}active font-bold text-gold{% endif %}"><span>{{ d.label }}</span><span class="count">{{ d.count }}</span></a></li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+
+          {% if rating_facets %}
+          <div class="filter-group mb-4">
+            <h4 class="filter-title">Customer rating</h4>
+            <ul class="filter-list">
+              {% for r in rating_facets %}
+                <li><a href="{{ r.url }}" class="{% if r.is_active %}active font-bold text-gold{% endif %}"><span>{{ r.label }}</span><span class="count">{{ r.count }}</span></a></li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+
+          <div class="filter-group mb-3">
+            <h4 class="filter-title">Availability</h4>
+            <ul class="filter-list">
+              <li><a href="{{ in_stock_url }}" class="filter-check-link {% if sel.in_stock %}active{% endif %}"><span class="d-flex align-items-center"><span class="check-box-icon"><i class="fa-solid fa-check"></i></span><span>In stock only</span></span><span class="count">{{ in_stock_count }}</span></a></li>
+              {% if on_sale_count %}
+              <li><a href="{{ on_sale_url }}" class="filter-check-link {% if sel.on_sale %}active{% endif %}"><span class="d-flex align-items-center"><span class="check-box-icon"><i class="fa-solid fa-check"></i></span><span>On sale</span></span><span class="count">{{ on_sale_count }}</span></a></li>
+              {% endif %}
+            </ul>
+          </div>
+        </aside>
+      </div>
+
+      <div class="col-lg-9">
+        <div class="catalog-control-bar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 pb-3 border-bottom">
+          <span class="fs-xs text-uppercase fw-bold text-muted">Showing <strong>{{ products|length }}</strong> of {{ total_in_scope }} products</span>
+          <div class="d-flex align-items-center gap-2 sort-wrapper">
+            <label for="catalogSort" class="fs-xs text-uppercase text-muted mb-0 fw-semibold">Sort by</label>
+            <select id="catalogSort" class="form-select form-select-sm luxury-select" onchange="if (this.value) location = this.value;">
+              {% for opt in sort_options %}
+                <option value="{{ opt.url }}" {% if opt.is_active %}selected{% endif %}>{{ opt.label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="row g-4">
+          {% for product in products %}
+            <div class="col-6 col-md-4">{% include 'storefront/_product_card.html' %}</div>
+          {% empty %}
+            <div class="col-12">
+              <div class="empty-state p-5 bg-white border rounded text-center">
+                <i class="fa-solid fa-magnifying-glass text-gold fs-1 mb-3"></i>
+                <h3 class="font-serif fs-4 mb-2">No products found</h3>
+                <p class="text-muted mb-4">{% if query %}Nothing matches “{{ query }}”{% else %}Nothing matches these filters{% endif %}. Try removing a filter.</p>
+                <a class="btn btn-gold px-4 py-2" href="{% url 'storefront:home' %}#products-section">Show all products</a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if is_landing %}
+  {% for section in category_sections %}
+  <section class="category-rails section-space pt-5 {% if forloop.first %}border-top{% endif %}">
+    <div class="container">
+      <div class="rail-heading d-flex justify-content-between align-items-end mb-3 reveal">
+        <h3 class="rail-title mb-0">{{ section.category.name }}</h3>
+        <a class="text-link" href="?category={{ section.category.slug }}#products-section">Shop {{ section.category.name }} <i class="fa-solid fa-arrow-right"></i></a>
+      </div>
+      {% if section.category.subcategories.all %}
+        <div class="rail-subcategories mb-3">
+          {% for sub in section.category.subcategories.all %}<a href="?category={{ section.category.slug }}&subcategory={{ sub.slug }}#products-section">{{ sub.name }} <i class="fa-solid fa-arrow-right"></i></a>{% endfor %}
+        </div>
+      {% endif %}
+      <div class="product-strip product-rail">
+        {% for product in section.products %}{% include 'storefront/_product_card.html' %}{% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endfor %}
+
+  {% if store.about_text %}
+  <section class="editorial-band reveal" id="story">
+    <div class="container">
+      <div class="editorial-panel">
+        <div class="editorial-image" {% if store.about_image_url %}style="background-image: url('{{ store.about_image_url }}');"{% endif %}></div>
+        <div class="editorial-copy">
+          <span class="eyebrow">{{ store.store_name|upper }}</span>
+          <h2>{{ store.about_title|default:'About us' }}</h2>
+          <p>{{ store.about_text|truncatewords:70 }}</p>
+          <a href="{% url 'storefront:info_page' 'about' %}" class="btn-luxury gold align-self-start">Read our story <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="newsletter-section pb-5" id="newsletter">
+    <div class="container">
+      <div class="newsletter-card reveal">
+        <span class="eyebrow"><i class="fa-solid fa-envelope me-1"></i> NEWSLETTER</span>
+        <h2>Hear about new arrivals first.</h2>
+        <p>Occasional emails about new products and offers. Unsubscribe any time.</p>
+        <form action="{% url 'storefront:newsletter_signup' %}" method="post">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <div class="input-group newsletter-input-group">
+            <input type="email" name="email" class="form-control" placeholder="Your email address" required aria-label="Email address">
+            <button class="btn btn-luxury dark" type="submit">Subscribe</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

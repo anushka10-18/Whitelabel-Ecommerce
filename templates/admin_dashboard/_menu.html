@@ -1,0 +1,17 @@
+<nav class="nav flex-column gap-1 admin-menu">
+  {% with u=request.resolver_match.url_name %}
+  <div class="fs-2xs fw-bold text-uppercase text-muted px-3 mb-1 mt-1">Sell</div>
+  <a class="nav-link rounded-3 fs-xs py-2 px-3 {% if u == 'overview' %}active{% endif %}" href="{% url 'admin_dashboard:overview' %}"><i class="fa-solid fa-chart-pie me-2"></i> Overview</a>
+  <a class="nav-link rounded-3 fs-xs py-2 px-3 {% if 'order' in u %}active{% endif %}" href="{% url 'admin_dashboard:orders_list' %}"><i class="fa-solid fa-receipt me-2"></i> Orders</a>
+  <a class="nav-link rounded-3 fs-xs py-2 px-3 {% if 'product' in u %}active{% endif %}" href="{% url 'admin_dashboard:products_list' %}"><i class="fa-solid fa-boxes-stacked me-2"></i> Products</a>
+  <a class="nav-link rounded-3 fs-xs py-2 px-3 {% if 'categor' in u %}active{% endif %}" href="{% url 'admin_dashboard:categories_list' %}"><i class="fa-solid fa-layer-group me-2"></i> Categories</a>
+  <a class="nav-link rounded-3 fs-xs py-2 px-3 {% if 'coupon' in u %}active{% endif %}" href="{% url 'admin_dashboard:coupons_list' %}"><i class="fa-solid fa-tags me-2"></i> Coupons</a>
+  <a class="nav-link rounded-3 fs-xs py-2 px-3 {% if 'review' in u %}active{% endif %}" href="{% url 'admin_dashboard:reviews_list' %}"><i class="fa-solid fa-star me-2"></i> Reviews</a>
+  <div class="fs-2xs fw-bold text-uppercase text-muted px-3 mb-1 mt-3">Store</div>
+  <a class="nav-link rounded-3 fs-xs py-2 px-3 {% if u == 'store_settings' %}active{% endif %}" href="{% url 'admin_dashboard:store_settings' %}"><i class="fa-solid fa-sliders me-2"></i> Store settings</a>
+  <a class="nav-link rounded-3 fs-xs py-2 px-3 {% if 'banner' in u %}active{% endif %}" href="{% url 'admin_dashboard:banners_list' %}"><i class="fa-solid fa-image me-2"></i> Home banners</a>
+  <a class="nav-link rounded-3 fs-xs py-2 px-3 {% if 'subscriber' in u %}active{% endif %}" href="{% url 'admin_dashboard:subscribers_list' %}"><i class="fa-solid fa-envelope me-2"></i> Subscribers</a>
+  {% endwith %}
+  <hr class="my-3">
+  <a href="{% url 'admin_dashboard:product_add' %}" class="btn btn-dark btn-sm w-100 rounded-pill py-2 fw-bold"><i class="fa-solid fa-plus me-1"></i> Add product</a>
+</nav>

@@ -1,0 +1,479 @@
+{% extends 'admin_dashboard/base_admin.html' %}
+
+{% block title %}Overview {% endblock %}
+
+{% block admin_content %}
+{% if store_incomplete %}
+<div class="alert alert-warning rounded-4 fs-xs d-flex justify-content-between align-items-center gap-3 flex-wrap">
+    <span><i class="fa-solid fa-list-check me-1"></i> Finish setting up your store: add your {{ store_incomplete|join:", " }}.</span>
+    <a href="{% url 'admin_dashboard:store_settings' %}" class="btn btn-sm btn-dark rounded-pill">Open store settings</a>
+</div>
+{% endif %}
+{% if pending_reviews_count %}
+<div class="alert alert-info rounded-4 fs-xs d-flex justify-content-between align-items-center gap-3 flex-wrap">
+    <span><i class="fa-solid fa-star me-1"></i> {{ pending_reviews_count }} customer review{{ pending_reviews_count|pluralize }} waiting for your approval.</span>
+    <a href="{% url 'admin_dashboard:reviews_list' %}" class="btn btn-sm btn-dark rounded-pill">Review now</a>
+</div>
+{% endif %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="text-muted small">{% now "l, d M Y" %}</span>
+        </div>
+        <h3 class="fw-extrabold mb-0">Store overview</h3>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'admin_dashboard:product_add' %}" class="btn btn-dark btn-sm rounded-pill px-3">
+            <i class="fa-solid fa-plus me-1"></i> Add Product
+        </a>
+        <a href="{% url 'admin_dashboard:orders_list' %}" class="btn btn-outline-dark btn-sm rounded-pill px-3">
+            <i class="fa-solid fa-list-check me-1"></i> Manage Orders
+        </a>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- 1. PRIMARY METRIC TILES ROW               -->
+<!-- ========================================== -->
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-4">
+    
+    <!-- Total Revenue -->
+    <div class="col">
+        <div class="stat-card d-flex align-items-center justify-content-between h-100 p-3 bg-white rounded-4 shadow-sm border">
+            <div>
+                <span class="text-muted small fw-semibold text-uppercase d-block mb-1">Order value</span>
+                <h3 class="fw-bold mb-0 text-primary">₹{{ total_sales|floatformat:2 }}</h3>
+                <small class="text-muted fs-2xs">Collected: ₹{{ collected_amount|floatformat:2 }} · Avg order ₹{{ avg_order_value|floatformat:0 }}</small>
+            </div>
+            <div class="stat-icon bg-primary-subtle text-primary rounded-circle d-grid place-items-center" style="width: 48px; height: 48px;">
+                <i class="fa-solid fa-indian-rupee-sign fs-5"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Items Bought / Sold -->
+    <div class="col">
+        <div class="stat-card d-flex align-items-center justify-content-between h-100 p-3 bg-white rounded-4 shadow-sm border">
+            <div>
+                <span class="text-muted small fw-semibold text-uppercase d-block mb-1">Total Items Sold</span>
+                <h3 class="fw-bold mb-0 text-success">{{ total_units_sold }} <span class="fs-6 fw-normal text-muted">units</span></h3>
+                <small class="text-success fs-2xs"><i class="fa-solid fa-arrow-trend-up me-1"></i> Across {{ total_orders_count }} orders</small>
+            </div>
+            <div class="stat-icon bg-success-subtle text-success rounded-circle d-grid place-items-center" style="width: 48px; height: 48px;">
+                <i class="fa-solid fa-bag-shopping fs-5"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inventory Units Remaining -->
+    <div class="col">
+        <div class="stat-card d-flex align-items-center justify-content-between h-100 p-3 bg-white rounded-4 shadow-sm border">
+            <div>
+                <span class="text-muted small fw-semibold text-uppercase d-block mb-1">Stock Remaining</span>
+                <h3 class="fw-bold mb-0 text-dark">{{ total_stock_remaining }} <span class="fs-6 fw-normal text-muted">units</span></h3>
+                <small class="text-muted fs-2xs">{{ active_products_count }} active products</small>
+            </div>
+            <div class="stat-icon bg-info-subtle text-info rounded-circle d-grid place-items-center" style="width: 48px; height: 48px;">
+                <i class="fa-solid fa-warehouse fs-5"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- In-Process Deliveries -->
+    <div class="col">
+        <div class="stat-card d-flex align-items-center justify-content-between h-100 p-3 bg-white rounded-4 shadow-sm border">
+            <div>
+                <span class="text-muted small fw-semibold text-uppercase d-block mb-1">Active Deliveries</span>
+                <h3 class="fw-bold mb-0 text-warning">{{ in_process_deliveries }} <span class="fs-6 fw-normal text-muted">in pipeline</span></h3>
+                <small class="text-muted fs-2xs">{{ shipped_count }} in-transit, {{ processing_count }} packing</small>
+            </div>
+            <div class="stat-icon bg-warning-subtle text-warning rounded-circle d-grid place-items-center" style="width: 48px; height: 48px;">
+                <i class="fa-solid fa-truck-fast fs-5"></i>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ========================================== -->
+<!-- 2. FULFILLMENT & DELIVERY PIPELINE STRIP  -->
+<!-- ========================================== -->
+<div class="card border-0 rounded-4 shadow-sm mb-4 bg-white p-3 p-md-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0 fs-6 text-uppercase letter-spacing-1 text-muted">
+            <i class="fa-solid fa-route text-primary me-2"></i> Order pipeline
+        </h5>
+        <span class="badge bg-light text-dark border fs-2xs px-2 py-1">{{ total_orders_count }} Total Orders</span>
+    </div>
+    
+    <div class="row g-3">
+        <div class="col-6 col-md">
+            <a href="{% url 'admin_dashboard:orders_list' %}?status=Pending" class="text-decoration-none">
+                <div class="p-3 rounded-3 border bg-light text-center hover-shadow transition">
+                    <span class="fs-2xs text-uppercase fw-bold text-warning d-block">🟡 Pending Review</span>
+                    <strong class="fs-4 text-dark d-block">{{ pending_count }}</strong>
+                    <small class="text-muted fs-2xs">New orders</small>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md">
+            <a href="{% url 'admin_dashboard:orders_list' %}?status=Processing" class="text-decoration-none">
+                <div class="p-3 rounded-3 border bg-light text-center hover-shadow transition">
+                    <span class="fs-2xs text-uppercase fw-bold text-info d-block">🔵 In Packing</span>
+                    <strong class="fs-4 text-dark d-block">{{ processing_count }}</strong>
+                    <small class="text-muted fs-2xs">Preparing parcel</small>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md">
+            <a href="{% url 'admin_dashboard:orders_list' %}?status=Shipped" class="text-decoration-none">
+                <div class="p-3 rounded-3 border bg-light text-center hover-shadow transition">
+                    <span class="fs-2xs text-uppercase fw-bold text-primary d-block">🟣 In Transit</span>
+                    <strong class="fs-4 text-dark d-block">{{ shipped_count }}</strong>
+                    <small class="text-muted fs-2xs">With courier</small>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md">
+            <a href="{% url 'admin_dashboard:orders_list' %}?status=Delivered" class="text-decoration-none">
+                <div class="p-3 rounded-3 border bg-light text-center hover-shadow transition">
+                    <span class="fs-2xs text-uppercase fw-bold text-success d-block">🟢 Delivered</span>
+                    <strong class="fs-4 text-dark d-block">{{ delivered_count }}</strong>
+                    <small class="text-muted fs-2xs">Completed successfully</small>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-md">
+            <a href="{% url 'admin_dashboard:orders_list' %}?status=Cancelled" class="text-decoration-none">
+                <div class="p-3 rounded-3 border bg-light text-center hover-shadow transition">
+                    <span class="fs-2xs text-uppercase fw-bold text-danger d-block">🔴 Cancelled</span>
+                    <strong class="fs-4 text-dark d-block">{{ cancelled_count }}</strong>
+                    <small class="text-muted fs-2xs">Terminated</small>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- 3. INVENTORY ALERTS (OUT OF STOCK / LOW)  -->
+<!-- ========================================== -->
+<div class="row g-4 mb-4">
+    
+    <!-- Out of Stock Urgent Alerts -->
+    <div class="col-lg-6">
+        <div class="card border-0 rounded-4 shadow-sm h-100 bg-white overflow-hidden">
+            <div class="card-header bg-danger-subtle border-0 py-3 d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-circle-xmark text-danger fs-5"></i>
+                    <h6 class="fw-bold text-danger mb-0">Out of Stock Alert ({{ out_of_stock_count }})</h6>
+                </div>
+                <a href="{% url 'admin_dashboard:products_list' %}?status=out_of_stock" class="btn btn-sm btn-outline-danger rounded-pill px-3 fs-2xs">
+                    View All
+                </a>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light small">
+                        <tr>
+                            <th class="ps-3">Product</th>
+                            <th>Category</th>
+                            <th class="text-center">Stock</th>
+                            <th class="text-end pe-3">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in out_of_stock_products|slice:":4" %}
+                        <tr>
+                            <td class="ps-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <img src="{{ p.image_url }}" alt="{{ p.title }}" class="rounded-2" style="width: 32px; height: 32px; object-fit: cover;">
+                                    <span class="fw-semibold text-truncate d-block text-dark" style="max-width: 140px;">{{ p.title }}</span>
+                                </div>
+                            </td>
+                            <td class="small text-muted">{{ p.category.name|default:"General" }}</td>
+                            <td class="text-center">
+                                <span class="badge bg-danger text-white fs-2xs px-2 py-1 rounded-pill">0 Units</span>
+                            </td>
+                            <td class="text-end pe-3">
+                                <a href="{% url 'admin_dashboard:product_edit' pk=p.pk %}" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0 fs-2xs">
+                                    Restock
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center py-4 text-muted small">
+                                <i class="fa-solid fa-circle-check text-success me-1"></i> All catalog products have available stock.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock (<= 5) Alerts -->
+    <div class="col-lg-6">
+        <div class="card border-0 rounded-4 shadow-sm h-100 bg-white overflow-hidden">
+            <div class="card-header bg-warning-subtle border-0 py-3 d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation text-warning-emphasis fs-5"></i>
+                    <h6 class="fw-bold text-dark mb-0">Low Stock Warnings ({{ low_stock_count }})</h6>
+                </div>
+                <a href="{% url 'admin_dashboard:products_list' %}?status=low_stock" class="btn btn-sm btn-outline-dark rounded-pill px-3 fs-2xs">
+                    Manage
+                </a>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light small">
+                        <tr>
+                            <th class="ps-3">Product</th>
+                            <th>Category</th>
+                            <th class="text-center">Remaining</th>
+                            <th class="text-end pe-3">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in low_stock_products|slice:":4" %}
+                        <tr>
+                            <td class="ps-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <img src="{{ p.image_url }}" alt="{{ p.title }}" class="rounded-2" style="width: 32px; height: 32px; object-fit: cover;">
+                                    <span class="fw-semibold text-truncate d-block text-dark" style="max-width: 140px;">{{ p.title }}</span>
+                                </div>
+                            </td>
+                            <td class="small text-muted">{{ p.category.name|default:"General" }}</td>
+                            <td class="text-center">
+                                <span class="badge bg-warning-subtle text-dark border border-warning fs-2xs px-2 py-1 rounded-pill">{{ p.stock_quantity }} left</span>
+                            </td>
+                            <td class="text-end pe-3">
+                                <a href="{% url 'admin_dashboard:product_edit' pk=p.pk %}" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0 fs-2xs">
+                                    Edit
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center py-4 text-muted small">
+                                <i class="fa-solid fa-circle-check text-success me-1"></i> No critical low stock items.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ======================================================= -->
+<!-- 4. TOP SELLING PRODUCTS & CUSTOMER FEEDBACK SENTIMENT   -->
+<!-- ======================================================= -->
+<div class="row g-4 mb-4">
+    
+    <!-- Top Selling Products -->
+    <div class="col-lg-7">
+        <div class="card border-0 rounded-4 shadow-sm h-100 bg-white">
+            <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0 fs-6 text-uppercase letter-spacing-1 text-muted">
+                    <i class="fa-solid fa-fire text-danger me-2"></i> Top Selling Items (Most Purchased)
+                </h5>
+                <span class="badge bg-success-subtle text-success fs-2xs px-2 py-1 rounded-pill">Ranked by Volume</span>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light small">
+                        <tr>
+                            <th class="ps-3">Item Description</th>
+                            <th class="text-center">Units Sold</th>
+                            <th>Unit Price</th>
+                            <th class="text-center">Stock Left</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in top_selling_products %}
+                        <tr>
+                            <td class="ps-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <img src="{{ p.image_url }}" alt="{{ p.title }}" class="rounded-2" style="width: 38px; height: 38px; object-fit: cover;">
+                                    <div>
+                                        <strong class="fs-xs text-dark d-block text-truncate" style="max-width: 200px;">{{ p.title }}</strong>
+                                        <span class="fs-2xs text-muted">{{ p.category.name|default:'Catalog Piece' }}</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-success text-white fw-bold px-2 py-1 rounded-pill">{{ p.units_sold }} bought</span>
+                            </td>
+                            <td class="fs-xs fw-semibold text-dark">₹{{ p.price }}</td>
+                            <td class="text-center">
+                                <span class="badge {% if p.stock_quantity == 0 %}bg-danger{% elif p.stock_quantity <= 5 %}bg-warning text-dark{% else %}bg-light text-dark border{% endif %} fs-2xs px-2 py-1 rounded-pill">
+                                    {{ p.stock_quantity }} units
+                                </span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center py-4 text-muted small">
+                                Products ordered on storefront will automatically rank here in real time.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customer Feedback Sentiment & Reviews Stream -->
+    <div class="col-lg-5">
+        <div class="card border-0 rounded-4 shadow-sm h-100 bg-white p-3 p-md-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0 fs-6 text-uppercase letter-spacing-1 text-muted">
+                    <i class="fa-solid fa-comments text-primary me-2"></i> Customer Feedback & Sentiment
+                </h5>
+                <a href="{% url 'admin_dashboard:reviews_list' %}" class="badge bg-primary-subtle text-primary fs-2xs px-2 py-1 rounded-pill text-decoration-none">{{ total_reviews_count }} published</a>
+            </div>
+
+            <!-- Sentiment Gauge Box -->
+            <div class="p-3 bg-light rounded-3 border mb-3">
+                <div class="row align-items-center text-center g-2">
+                    <div class="col-4 border-end">
+                        <span class="fs-2xs text-muted text-uppercase d-block">Satisfaction</span>
+                        <strong class="fs-4 text-dark"><i class="fa-solid fa-star text-gold me-1"></i>{% if total_reviews_count %}{{ avg_customer_rating }}{% else %}—{% endif %}</strong>
+                    </div>
+                    <div class="col-4 border-end">
+                        <span class="fs-2xs text-muted text-uppercase d-block">Positive (4★+)</span>
+                        <strong class="fs-4 text-success">{% if positive_pct is not None %}{{ positive_pct }}%{% else %}—{% endif %}</strong>
+                    </div>
+                    <div class="col-4">
+                        <span class="fs-2xs text-muted text-uppercase d-block">Critical Reviews</span>
+                        <strong class="fs-4 {% if critical_reviews_count > 0 %}text-danger{% else %}text-muted{% endif %}">{{ critical_reviews_count }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Reviews Stream -->
+            <h6 class="fs-2xs fw-bold text-uppercase text-muted letter-spacing-1 mb-2">Recent Customer Feedbacks</h6>
+            <div class="reviews-stream max-h-250 overflow-y-auto pe-1">
+                {% for rev in recent_reviews %}
+                <div class="p-2 border-bottom">
+                    <div class="d-flex justify-content-between align-items-start mb-1">
+                        <div>
+                            <strong class="fs-xs text-dark">{{ rev.customer_name }}</strong>
+                            {% if rev.is_verified_purchase %}<span class="badge bg-success-subtle text-success fs-3xs px-1">Verified</span>{% endif %}
+                            {% if not rev.is_approved %}<span class="badge bg-warning-subtle text-dark fs-3xs px-1">Awaiting approval</span>{% endif %}
+                        </div>
+                        <div class="text-gold fs-2xs">
+                            {% for i in "12345"|make_list %}
+                                {% if forloop.counter <= rev.rating %}
+                                    <i class="fa-solid fa-star"></i>
+                                {% else %}
+                                    <i class="fa-regular fa-star text-muted"></i>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <p class="fs-2xs text-secondary mb-1">"{{ rev.comment|truncatechars:90 }}"</p>
+                    <span class="fs-3xs text-muted">For: {{ rev.product.title|truncatechars:35 }}</span>
+                </div>
+                {% empty %}
+                <div class="text-center py-4 text-muted fs-xs">
+                    Customer product ratings & feedbacks will stream here.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ========================================== -->
+<!-- 5. RECENT ORDERS TABLE STREAM             -->
+<!-- ========================================== -->
+<div class="card border-0 rounded-4 shadow-sm bg-white">
+    <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0">Recent Placed Orders</h5>
+        <a href="{% url 'admin_dashboard:orders_list' %}" class="text-decoration-none small fw-bold text-primary">
+            View All Orders <i class="fa-solid fa-chevron-right ms-1"></i>
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small">
+                <tr>
+                    <th scope="col" class="ps-4">Order Identifier</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col">Destination</th>
+                    <th scope="col">Total</th>
+                    <th scope="col">Payment</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="text-end pe-4">Manage</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in recent_orders %}
+                <tr>
+                    <td class="ps-4">
+                        <a href="{% url 'admin_dashboard:order_detail' pk=order.pk %}" class="fw-bold text-primary text-decoration-none">
+                            #{{ order.order_number }}
+                        </a>
+                        <span class="fs-3xs text-muted d-block">{{ order.created_at|date:"M d, H:i" }}</span>
+                    </td>
+                    <td>
+                        <div class="fw-semibold text-dark fs-xs">{{ order.customer_name }}</div>
+                        <small class="text-muted fs-2xs">{{ order.customer_email }}</small>
+                    </td>
+                    <td class="fs-xs text-muted">
+                        {{ order.city }}{% if order.postal_code %}, {{ order.postal_code }}{% endif %}
+                    </td>
+                    <td class="fs-xs fw-bold text-dark">
+                        ₹{{ order.total_amount }}
+                        {% if order.discount_amount and order.discount_amount > 0 %}
+                            <span class="badge bg-success-subtle text-success fs-3xs d-block">Saved ₹{{ order.discount_amount }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge {% if order.is_paid %}bg-success{% else %}bg-warning text-dark{% endif %} fs-2xs px-2 py-1 rounded-pill">{% if order.is_cod %}COD{% else %}Online{% endif %} · {{ order.get_payment_status_display }}</span>
+                        {% if order.is_gift %}
+                            <span class="badge bg-purple-subtle text-purple fs-2xs px-2 py-1 rounded-pill"><i class="fa-solid fa-gift me-1"></i> Gift</span>
+                        {% else %}
+
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if order.status == 'Delivered' %}
+                            <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1 fs-2xs"><i class="fa-solid fa-circle-check me-1"></i> Delivered</span>
+                        {% elif order.status == 'Shipped' %}
+                            <span class="badge bg-info-subtle text-info rounded-pill px-3 py-1 fs-2xs"><i class="fa-solid fa-truck-fast me-1"></i> Shipped</span>
+                        {% elif order.status == 'Processing' %}
+                            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 fs-2xs"><i class="fa-solid fa-box-archive me-1"></i> Processing</span>
+                        {% else %}
+                            <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-3 py-1 fs-2xs"><i class="fa-solid fa-clock me-1"></i> {{ order.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end pe-4">
+                        <a href="{% url 'admin_dashboard:order_detail' pk=order.pk %}" class="btn btn-sm btn-outline-dark rounded-pill px-3 fs-2xs">
+                            View Details
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted small">
+                        No orders recorded yet. Orders placed on storefront will display here immediately.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

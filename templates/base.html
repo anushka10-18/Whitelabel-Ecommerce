@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{% block meta_description %}{{ store.tagline|default:store.store_name }}{% endblock %}">
+    <title>{% block title %}{{ store.store_name }}{% if store.tagline %} — {{ store.tagline }}{% endif %}{% endblock %}</title>
+    {% if store.logo_url %}<link rel="icon" href="{{ store.logo_url }}">{% endif %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    {% include 'partials/brand_colors.html' %}
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="aura-app">
+
+    {% if store.announcement_items %}
+    <div class="top-announcement-strip">
+        <div class="container-fluid px-3 d-flex align-items-center justify-content-between overflow-hidden">
+            <div class="announcement-marquee d-flex align-items-center gap-4 overflow-hidden">
+                {% for item in store.announcement_items %}
+                    {% if not forloop.first %}<span class="ticker-sep d-none d-md-inline">•</span>{% endif %}
+                    <span class="ticker-item {% if not forloop.first %}d-none d-md-inline{% endif %}">{{ item }}</span>
+                {% endfor %}
+            </div>
+            <div class="d-none d-md-flex align-items-center gap-3 top-aux-links fs-2xs flex-shrink-0">
+                {% if store.whatsapp_digits %}
+                <a href="javascript:void(0)" onclick="sendWhatsappPrompt('Hi {{ store.store_name|escapejs }}, I need help with my shopping.')" class="text-whatsapp-link">
+                    <i class="fa-brands fa-whatsapp me-1"></i> WhatsApp us
+                </a>
+                <span class="text-secondary">|</span>
+                {% endif %}
+                <a href="{% url 'storefront:my_orders' %}" class="hover-gold">Track order</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <header class="site-header sticky-top">
+        <div class="main-navbar-wrap">
+            <div class="container">
+                <div class="row align-items-center g-2 py-2">
+                    <div class="col-auto">
+                        <a class="brand" href="{% url 'storefront:home' %}" aria-label="{{ store.store_name }} home">
+                            {% if store.logo_url %}
+                                <img src="{{ store.logo_url }}" alt="{{ store.store_name }}" class="brand-logo">
+                            {% else %}
+                                <span class="brand-mark">{{ store.initial }}</span>
+                            {% endif %}
+                            <span class="brand-text">{{ store.store_name }}</span>
+                        </a>
+                    </div>
+
+                    <div class="col-auto d-none d-xl-flex align-items-center delivery-badge" role="button" tabindex="0" data-bs-toggle="modal" data-bs-target="#deliveryLocationModal" title="Set your delivery PIN code">
+                        <i class="fa-solid fa-location-dot"></i>
+                        <div class="delivery-text">
+                            <span class="sub">Deliver to</span>
+                            <strong class="main" id="navbarLocationText">Enter PIN code</strong>
+                        </div>
+                    </div>
+
+                    <div class="col order-last order-md-0 search-col">
+                        <div class="aura-search-wrap" id="auraSearch" data-suggest-url="{% url 'storefront:search_suggest' %}">
+                        <form class="aura-search-bar" action="{% url 'storefront:home' %}" method="get" role="search" autocomplete="off">
+                            <div class="search-category-select d-none d-sm-block">
+                                <select name="category" aria-label="Search category">
+                                    <option value="">All categories</option>
+                                    {% for cat in categories %}
+                                        <option value="{{ cat.slug }}" {% if selected_category_slug == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <i class="fa-solid fa-chevron-down select-caret"></i>
+                            </div>
+                            <input type="search" name="q" value="{{ query|default:'' }}" placeholder="Search {{ store.store_name }}..." aria-label="Search products" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="auraSuggest">
+                            <button type="submit" aria-label="Search"><i class="fa-solid fa-magnifying-glass"></i></button>
+                        </form>
+                        <div class="aura-suggest" id="auraSuggest" role="listbox" hidden></div>
+                        </div>
+                    </div>
+
+                    <div class="col-auto ms-auto">
+                        <div class="nav-actions d-flex align-items-center gap-1">
+                            <div class="dropdown account-dropdown-wrap">
+                                <a class="action-item account-action d-flex align-items-center gap-2" href="{% url 'storefront:user_login' %}" id="accountDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account">
+                                    <i class="fa-regular fa-user"></i>
+                                    <div class="d-none d-md-flex flex-column text-start">
+                                        {% if request.user.is_authenticated %}
+                                            <span class="action-sub">Hello, {{ request.user.first_name|default:request.user.username }}</span>
+                                            <strong class="action-main">Account &amp; orders <i class="fa-solid fa-chevron-down fs-2xs ms-1"></i></strong>
+                                        {% else %}
+                                            <span class="action-sub">Hello, guest</span>
+                                            <strong class="action-main">Sign in <i class="fa-solid fa-chevron-down fs-2xs ms-1"></i></strong>
+                                        {% endif %}
+                                    </div>
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end luxury-account-dropdown shadow p-3 border-0 rounded-4 mt-2" style="min-width: 240px;">
+                                    {% if not request.user.is_authenticated %}
+                                        <li class="text-center pb-3 border-bottom mb-2">
+                                            <a href="{% url 'storefront:user_login' %}?next={{ request.path|urlencode }}" class="btn btn-gold w-100 rounded-pill py-2 fw-bold fs-xs mb-2">Sign in</a>
+                                            <div class="fs-xs text-muted">New customer? <a href="{% url 'storefront:user_register' %}" class="text-gold fw-bold text-decoration-none">Create an account</a></div>
+                                        </li>
+                                        <li><a class="dropdown-item rounded-2 py-2 fs-xs" href="{% url 'storefront:my_orders' %}"><i class="fa-solid fa-box me-2 text-gold"></i> Your orders</a></li>
+                                        <li><a class="dropdown-item rounded-2 py-2 fs-xs" href="{% url 'storefront:wishlist' %}"><i class="fa-regular fa-heart me-2 text-gold"></i> Your wishlist</a></li>
+                                    {% else %}
+                                        <li class="pb-2 border-bottom mb-2">
+                                            <span class="fs-2xs text-muted text-uppercase letter-spacing-1 d-block">Signed in as</span>
+                                            <strong class="fs-xs text-dark">{{ request.user.email|default:request.user.username }}</strong>
+                                        </li>
+                                        <li><a class="dropdown-item rounded-2 py-2 fs-xs" href="{% url 'storefront:my_orders' %}"><i class="fa-solid fa-box me-2 text-gold"></i> Your orders</a></li>
+                                        <li><a class="dropdown-item rounded-2 py-2 fs-xs" href="{% url 'storefront:wishlist' %}"><i class="fa-regular fa-heart me-2 text-gold"></i> Your wishlist</a></li>
+                                        {% if request.user.is_staff %}
+                                        <li><a class="dropdown-item rounded-2 py-2 fs-xs" href="{% url 'admin_dashboard:overview' %}"><i class="fa-solid fa-store me-2 text-gold"></i> Store dashboard</a></li>
+                                        {% endif %}
+                                        <li><hr class="dropdown-divider my-2"></li>
+                                        <li>
+                                            <form method="post" action="{% url 'storefront:user_logout' %}">{% csrf_token %}
+                                                <button type="submit" class="dropdown-item rounded-2 py-2 fs-xs text-danger"><i class="fa-solid fa-right-from-bracket me-2"></i> Sign out</button>
+                                            </form>
+                                        </li>
+                                    {% endif %}
+                                </ul>
+                            </div>
+
+                            {% if request.user.is_staff %}
+                            <a class="action-item admin-action-btn d-flex align-items-center gap-2" href="{% url 'admin_dashboard:overview' %}" title="Store dashboard">
+                                <i class="fa-solid fa-store text-gold"></i>
+                                <span class="d-none d-md-inline fw-bold">Dashboard</span>
+                            </a>
+                            {% endif %}
+
+                            <a class="action-item position-relative" href="{% url 'storefront:wishlist' %}" title="Wishlist" aria-label="Wishlist">
+                                <i class="fa-regular fa-heart"></i>
+                                <span class="d-none d-md-inline">Wishlist</span>
+                                {% if wishlist_ids %}<span class="count-badge">{{ wishlist_ids|length }}</span>{% endif %}
+                            </a>
+
+                            {% with cart_count=cart|length %}
+                            <a class="action-item position-relative cart-action" href="{% url 'cart:cart_detail' %}" title="Shopping bag" aria-label="Shopping bag">
+                                <i class="fa-solid fa-bag-shopping"></i>
+                                <div class="d-none d-md-flex flex-column text-start">
+                                    <span class="cart-label">Bag</span>
+                                    <strong class="cart-price">₹{{ cart.get_total_price|floatformat:2 }}</strong>
+                                </div>
+                                {% if cart_count %}<span class="count-badge">{{ cart_count }}</span>{% endif %}
+                            </a>
+                            {% endwith %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if categories %}
+        <nav class="secondary-megabar" aria-label="Categories">
+            <div class="container d-flex align-items-center justify-content-between overflow-x-auto">
+                <div class="d-flex align-items-center gap-1 megabar-links">
+                    <a class="megabar-item {% if not selected_category_slug %}active{% endif %}" href="{% url 'storefront:home' %}#products-section">All products</a>
+                    {% for cat in categories %}
+                        <a class="megabar-item {% if selected_category_slug == cat.slug %}active{% endif %}" href="{% url 'storefront:home' %}?category={{ cat.slug }}#products-section">{{ cat.name }}</a>
+                    {% endfor %}
+                    <span class="megabar-divider"></span>
+                    <a class="megabar-item deal-link" href="{% url 'storefront:home' %}?on_sale=1#products-section"><i class="fa-solid fa-tag text-gold me-1"></i> Offers</a>
+                    <a class="megabar-item" href="{% url 'storefront:home' %}?sort=newest#products-section">New arrivals</a>
+                </div>
+            </div>
+        </nav>
+        {% endif %}
+    </header>
+
+    <div class="container flash-wrap">
+        {% for message in messages %}
+            <div class="alert luxury-alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="alert">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid {% if message.tags == 'success' %}fa-circle-check text-success{% elif message.tags == 'error' %}fa-circle-exclamation text-danger{% elif message.tags == 'warning' %}fa-triangle-exclamation text-warning{% else %}fa-circle-info text-gold{% endif %}"></i>
+                    <span>{{ message }}</span>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    </div>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-top-trust">
+            <div class="container">
+                <div class="row g-4 text-center">
+                    <div class="col-6 col-md-3">
+                        <div class="trust-item"><i class="fa-solid fa-truck-fast"></i>
+                            <div><strong>Delivery in {{ store.delivery_estimate }}</strong>
+                                <span>{% if store.free_shipping_threshold is not None %}Free over ₹{{ store.free_shipping_threshold|floatformat:0 }}{% elif store.shipping_fee == 0 %}Free delivery{% else %}₹{{ store.shipping_fee|floatformat:0 }} per order{% endif %}</span></div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="trust-item"><i class="fa-solid fa-rotate-left"></i>
+                            <div><strong>{{ store.return_days }}-day returns</strong><span><a href="{% url 'storefront:info_page' 'returns' %}">Read the policy</a></span></div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="trust-item"><i class="fa-solid fa-money-bill-wave"></i>
+                            <div><strong>{% if store.cod_enabled %}Cash on Delivery{% else %}Secure payments{% endif %}</strong><span>{% if store.cod_enabled %}Pay when it arrives{% else %}Handled by our payment partner{% endif %}</span></div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="trust-item"><i class="fa-solid fa-headset"></i>
+                            <div><strong>Talk to us</strong><span>{% if store.contact_phone %}{{ store.contact_phone }}{% elif store.contact_email %}{{ store.contact_email }}{% else %}<a href="{% url 'storefront:info_page' 'contact' %}">Contact page</a>{% endif %}</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="container footer-main-body">
+            <div class="row g-4 g-lg-5">
+                <div class="col-lg-4">
+                    <a class="brand mb-3" href="{% url 'storefront:home' %}">
+                        {% if store.logo_url %}<img src="{{ store.logo_url }}" alt="" class="brand-logo">{% else %}<span class="brand-mark">{{ store.initial }}</span>{% endif %}
+                        <span class="brand-text">{{ store.store_name }}</span>
+                    </a>
+                    {% if store.tagline %}<p class="footer-lead">{{ store.tagline }}</p>{% endif %}
+                    <div class="social-links d-flex gap-3 mt-4">
+                        {% if store.instagram_url %}<a href="{{ store.instagram_url }}" target="_blank" rel="noopener" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>{% endif %}
+                        {% if store.facebook_url %}<a href="{{ store.facebook_url }}" target="_blank" rel="noopener" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>{% endif %}
+                        {% if store.youtube_url %}<a href="{{ store.youtube_url }}" target="_blank" rel="noopener" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>{% endif %}
+                        {% if store.whatsapp_digits %}<a href="https://wa.me/{{ store.whatsapp_digits }}" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>{% endif %}
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-4 col-lg-2">
+                    <h6 class="footer-heading">Shop</h6>
+                    <ul class="footer-nav-list">
+                        {% for cat in categories %}<li><a href="{% url 'storefront:home' %}?category={{ cat.slug }}#products-section">{{ cat.name }}</a></li>{% endfor %}
+                        <li><a href="{% url 'storefront:home' %}?on_sale=1#products-section">Offers</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-6 col-md-4 col-lg-2">
+                    <h6 class="footer-heading">Help</h6>
+                    <ul class="footer-nav-list">
+                        <li><a href="{% url 'storefront:my_orders' %}">Your orders</a></li>
+                        <li><a href="{% url 'storefront:info_page' 'shipping' %}">Shipping</a></li>
+                        <li><a href="{% url 'storefront:info_page' 'returns' %}">Returns &amp; refunds</a></li>
+                        <li><a href="{% url 'storefront:info_page' 'contact' %}">Contact us</a></li>
+                        {% if store.about_text %}<li><a href="{% url 'storefront:info_page' 'about' %}">{{ store.about_title|default:'About us' }}</a></li>{% endif %}
+                    </ul>
+                </div>
+
+                <div class="col-md-4 col-lg-4">
+                    <h6 class="footer-heading">Stay in touch</h6>
+                    <p class="fs-sm text-muted-white">Get an email when new products and offers arrive. No spam.</p>
+                    <form class="newsletter-form-box" action="{% url 'storefront:newsletter_signup' %}" method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <div class="input-group">
+                            <input type="email" name="email" class="form-control" placeholder="Your email address" required aria-label="Email address">
+                            <button class="btn btn-gold" type="submit">Subscribe</button>
+                        </div>
+                    </form>
+                    {% if store.address %}<p class="fs-xs text-muted-white mt-3 mb-0"><i class="fa-solid fa-location-dot me-1"></i> {{ store.address|linebreaksbr }}</p>{% endif %}
+                    {% if store.gstin %}<p class="fs-xs text-muted-white mb-0">GSTIN: {{ store.gstin }}</p>{% endif %}
+                </div>
+            </div>
+
+            <div class="footer-bottom-bar d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+                <span>© {% now "Y" %} {{ store.store_name }}. All rights reserved.</span>
+                <div class="d-flex flex-wrap justify-content-center gap-3">
+                    <a href="{% url 'storefront:info_page' 'privacy' %}">Privacy policy</a>
+                    <a href="{% url 'storefront:info_page' 'terms' %}">Terms &amp; conditions</a>
+                    <a href="{% url 'storefront:info_page' 'shipping' %}">Shipping policy</a>
+                    <a href="{% url 'storefront:info_page' 'returns' %}">Refund policy</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Delivery PIN modal: stored only in this browser, used to pre-fill checkout -->
+    <div class="modal fade" id="deliveryLocationModal" tabindex="-1" aria-labelledby="deliveryLocationModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fs-5" id="deliveryLocationModalLabel"><i class="fa-solid fa-location-dot text-gold me-2"></i>Where should we deliver?</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-0">
+                    <p class="fs-xs text-muted">Enter your 6-digit PIN code. We deliver in {{ store.delivery_estimate }}.</p>
+                    <form id="pinForm" class="d-flex gap-2" onsubmit="event.preventDefault(); savePin();">
+                        <input type="text" id="pinInput" class="form-control luxury-input" inputmode="numeric" maxlength="6" pattern="[1-9][0-9]{5}" placeholder="e.g. 411001" required>
+                        <button class="btn btn-gold px-4" type="submit">Save</button>
+                    </form>
+                    <div id="pinError" class="text-danger fs-xs mt-2 d-none">Please enter a valid 6-digit PIN code.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    const PIN_STORAGE_KEY = 'store_delivery_pin';
+    function readPin() { try { return localStorage.getItem(PIN_STORAGE_KEY) || ''; } catch (e) { return ''; } }
+    function showPin(pin) {
+        const el = document.getElementById('navbarLocationText');
+        if (el && pin) { el.textContent = 'PIN ' + pin; el.classList.add('text-gold'); }
+        document.querySelectorAll('.user-delivery-location').forEach(e => { if (pin) e.textContent = 'PIN ' + pin; });
+    }
+    function savePin() {
+        const input = document.getElementById('pinInput');
+        const err = document.getElementById('pinError');
+        const pin = (input.value || '').trim();
+        if (!/^[1-9][0-9]{5}$/.test(pin)) { err.classList.remove('d-none'); return; }
+        err.classList.add('d-none');
+        try { localStorage.setItem(PIN_STORAGE_KEY, pin); } catch (e) {}
+        showPin(pin);
+        const modal = bootstrap.Modal.getInstance(document.getElementById('deliveryLocationModal'));
+        if (modal) modal.hide();
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+        showPin(readPin());
+        if ('IntersectionObserver' in window) {
+            const io = new IntersectionObserver(entries => entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('is-visible'); }), { threshold: 0.06 });
+            document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+        } else {
+            document.querySelectorAll('.reveal').forEach(el => el.classList.add('is-visible'));
+        }
+    });
+    window.sendWhatsappPrompt = function (message) {
+        const phone = '{{ store.whatsapp_digits }}';
+        if (!phone) return;
+        window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(message), '_blank', 'noopener');
+    };
+    </script>
+    {% if store.whatsapp_digits %}{% include 'storefront/_whatsapp_widget.html' %}{% endif %}
+    <script src="{% static 'js/search_suggest.js' %}" defer></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

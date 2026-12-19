@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% block title %}Pay for order {{ order.order_number }} — {{ store.store_name }}{% endblock %}
+
+{% block content %}
+<section class="section-space pt-4 pt-lg-5">
+  <div class="container" style="max-width: 640px;">
+    <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 text-center">
+      <i class="fa-solid fa-lock text-gold fs-1 mb-3"></i>
+      <h1 class="font-serif fs-3 fw-bold mb-1">Complete your payment</h1>
+      <p class="text-muted fs-sm mb-4">Order <strong>{{ order.order_number }}</strong> is reserved for you until <strong>{{ pay_before|time:"h:i A" }}</strong>.</p>
+
+      <div class="bg-light rounded-3 p-3 mb-4 d-flex justify-content-between align-items-center">
+        <span class="text-muted fs-sm">Amount to pay</span>
+        <strong class="fs-3 text-gold">₹{{ order.total_amount }}</strong>
+      </div>
+
+      {% if order.payment_status == 'Failed' and order.payment_error %}
+        <div class="alert alert-warning fs-xs text-start" id="lastError">Last attempt: {{ order.payment_error }}. You can try again.</div>
+      {% endif %}
+      <div class="alert alert-danger fs-xs text-start d-none" id="payError"></div>
+
+      <button type="button" id="payBtn" class="btn btn-gold w-100 py-3 rounded-pill fw-bold mb-3">
+        Pay ₹{{ order.total_amount }} securely
+      </button>
+      <p class="fs-2xs text-muted mb-0">Payments are processed by Razorpay. {{ store.store_name }} never sees your card or UPI PIN.</p>
+
+      {% if test_mode %}
+        <div class="alert alert-info fs-xs text-start mt-4 mb-0">
+          <strong>Test mode – no real money moves.</strong> In the Razorpay window use one of these:
+          <ul class="mb-1 mt-1 ps-3">
+            <li><strong>Card:</strong> <code>4718 6091 0820 4366</code>, any future expiry (e.g. 12/30), any CVV (e.g. 123). If asked for an OTP or a bank page, choose <em>Success</em>.</li>
+            <li><strong>Net banking:</strong> pick any bank, then click <em>Success</em> (or <em>Failure</em> to test a failed payment).</li>
+            <li><strong>UPI</strong> (only if it's enabled for your Razorpay account): <code>success@razorpay</code> or <code>failure@razorpay</code>.</li>
+          </ul>
+          Don't enter your real card, UPI ID or bank login.
+        </div>
+      {% endif %}
+
+      <div class="d-flex justify-content-center gap-3 mt-4 fs-xs">
+        <a href="{% url 'storefront:order_detail' order_number=order.order_number %}">View order</a>
+        <a href="{% url 'storefront:my_orders' %}">All my orders</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<form id="verifyForm" method="post" action="{% url 'storefront:order_pay_verify' order_number=order.order_number %}" class="d-none">
+  {% csrf_token %}
+  <input type="hidden" name="razorpay_payment_id">
+  <input type="hidden" name="razorpay_order_id">
+  <input type="hidden" name="razorpay_signature">
+</form>
+{{ order.customer_name|json_script:"payName" }}
+{{ order.customer_email|json_script:"payEmail" }}
+{{ order.customer_phone|default:""|json_script:"payPhone" }}
+{{ store.store_name|json_script:"payStore" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+(function () {
+  const btn = document.getElementById('payBtn');
+  const errBox = document.getElementById('payError');
+  const csrf = document.querySelector('#verifyForm [name=csrfmiddlewaretoken]').value;
+  const read = id => JSON.parse(document.getElementById(id).textContent);
+  let paid = false;
+
+  function showError(msg) { errBox.textContent = msg; errBox.classList.remove('d-none'); }
+  function reportFailure(reason, paymentId) {
+    const body = new URLSearchParams({reason: reason || '', payment_id: paymentId || '', csrfmiddlewaretoken: csrf});
+    fetch('{% url "storefront:order_pay_failed" order_number=order.order_number %}', {method: 'POST', body: body, credentials: 'same-origin'}).catch(() => {});
+  }
+
+  if (typeof Razorpay === 'undefined') {
+    btn.disabled = true;
+    showError('The payment window could not load. Please check your internet connection and refresh this page.');
+    return;
+  }
+
+  const options = {
+    key: '{{ razorpay_key_id|escapejs }}',
+    amount: {{ amount_paise }},
+    currency: 'INR',
+    order_id: '{{ order.razorpay_order_id|escapejs }}',
+    name: read('payStore'),
+    description: 'Order {{ order.order_number|escapejs }}',
+    {% if store.logo_url %}image: '{{ store.logo_url|escapejs }}',{% endif %}
+    prefill: { name: read('payName'), email: read('payEmail'), contact: read('payPhone') },
+    notes: { order_number: '{{ order.order_number|escapejs }}' },
+    theme: { color: '{{ store.accent_color }}' },
+    handler: function (response) {
+      paid = true;
+      btn.disabled = true;
+      btn.textContent = 'Confirming payment…';
+      const f = document.getElementById('verifyForm');
+      f.razorpay_payment_id.value = response.razorpay_payment_id;
+      f.razorpay_order_id.value = response.razorpay_order_id;
+      f.razorpay_signature.value = response.razorpay_signature;
+      f.submit();
+    },
+    modal: {
+      ondismiss: function () {
+        if (!paid) { showError('Payment window closed. Your order is still reserved – click the button to try again.'); }
+      }
+    }
+  };
+  const rzp = new Razorpay(options);
+  rzp.on('payment.failed', function (response) {
+    const e = response.error || {};
+    showError('Payment failed: ' + (e.description || 'please try again or use another method') + '.');
+    reportFailure(e.description, e.metadata && e.metadata.payment_id);
+  });
+  btn.addEventListener('click', function () { errBox.classList.add('d-none'); rzp.open(); });
+  rzp.open();
+})();
+</script>
+{% endblock %}

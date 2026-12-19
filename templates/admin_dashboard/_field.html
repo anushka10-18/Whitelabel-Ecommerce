@@ -1,0 +1,10 @@
+<div class="mb-3">
+  {% if field.field.widget.input_type == 'checkbox' %}
+    <div class="form-check form-switch">{{ field }} <label class="form-check-label fw-semibold ms-1" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+  {% else %}
+    <label class="form-label fw-semibold fs-xs mb-1" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+    {{ field }}
+  {% endif %}
+  {% if field.help_text %}<div class="form-text fs-2xs">{{ field.help_text }}</div>{% endif %}
+  {% for e in field.errors %}<div class="text-danger fs-xs mt-1">{{ e }}</div>{% endfor %}
+</div>

@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Your orders — {{ store.store_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-lg-5">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4 pb-3 border-bottom">
+    <h1 class="font-serif fs-2 fw-bold text-dark mb-0">Your orders</h1>
+    <a href="{% url 'storefront:home' %}#products-section" class="btn btn-gold btn-sm rounded-pill px-4 fw-bold">Continue shopping</a>
+  </div>
+
+  {% for order in orders %}
+    <div class="card border-0 rounded-4 shadow-sm overflow-hidden bg-white mb-4">
+      <div class="card-header bg-slate-900 text-white p-3 p-md-4 border-0">
+        <div class="row g-3 align-items-center">
+          <div class="col-6 col-md-3"><span class="fs-2xs text-uppercase text-muted-white d-block">Placed</span><strong class="fs-xs">{{ order.created_at|date:"d M Y" }}</strong></div>
+          <div class="col-6 col-md-3"><span class="fs-2xs text-uppercase text-muted-white d-block">Total</span><strong class="fs-sm text-gold">₹{{ order.total_amount }}</strong></div>
+          <div class="col-6 col-md-3"><span class="fs-2xs text-uppercase text-muted-white d-block">Payment</span><strong class="fs-xs">{% if order.is_cod and not order.is_paid %}Pay on delivery{% else %}{{ order.get_payment_status_display }}{% endif %}</strong></div>
+          <div class="col-6 col-md-3 text-md-end"><span class="fs-2xs text-uppercase text-muted-white d-block">Order</span><strong class="fs-xs text-gold">{{ order.order_number }}</strong></div>
+        </div>
+      </div>
+      <div class="card-body p-3 p-md-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
+          <span class="badge {% if order.status == 'Delivered' %}bg-success-subtle text-success{% elif order.status == 'Cancelled' %}bg-danger-subtle text-danger{% elif order.status == 'Shipped' %}bg-info-subtle text-info{% else %}bg-gold-light text-gold{% endif %} fs-xs px-3 py-1 rounded-pill">{% if order.awaiting_online_payment %}Awaiting payment{% else %}{{ order.get_status_display }}{% endif %}</span>
+          <div class="d-flex gap-2">
+            {% if order.awaiting_online_payment %}<a href="{% url 'storefront:order_pay' order_number=order.order_number %}" class="btn btn-gold btn-sm rounded-pill px-3 fs-xs fw-bold">Pay now</a>{% endif %}
+            <a href="{% url 'storefront:order_detail' order_number=order.order_number %}" class="btn btn-outline-dark btn-sm rounded-pill px-3 fs-xs fw-semibold">View details</a>
+          </div>
+        </div>
+        <div class="d-flex flex-column gap-3">
+          {% for item in order.items.all %}
+            <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-3 p-3 bg-light rounded-3">
+              <div class="d-flex align-items-center gap-3">
+                {% if item.product %}<img src="{{ item.product.image_url }}" alt="" class="rounded-3" style="width: 60px; height: 60px; object-fit: cover;">{% endif %}
+                <div>
+                  <strong class="fs-xs d-block">{{ item.display_title }}</strong>
+                  <span class="fs-2xs text-muted">Qty {{ item.quantity }} × ₹{{ item.price_at_purchase }}{% if item.size %} · Size {{ item.size }}{% endif %}</span>
+                </div>
+              </div>
+              {% if item.product and item.product.is_active and order.status != 'Cancelled' %}
+                <a href="{% url 'storefront:product_detail' slug=item.product.slug %}#reviews" class="btn btn-outline-dark btn-sm rounded-pill px-3 fs-xs">
+                  <i class="fa-solid fa-star text-gold me-1"></i> {% if item.product_id in reviewed_ids %}Edit your review{% else %}Write a review{% endif %}
+                </a>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="text-center py-5 bg-white rounded-4 shadow-sm p-5 mb-5">
+      <i class="fa-solid fa-box-open text-gold fs-1 mb-3"></i>
+      <h3 class="font-serif fs-3 fw-bold mb-2">No orders yet</h3>
+      <p class="text-muted fs-xs mb-4">When you place an order it will show up here.</p>
+      <a href="{% url 'storefront:home' %}#products-section" class="btn btn-gold rounded-pill px-4 py-2 fw-bold">Start shopping</a>
+    </div>
+  {% endfor %}
+
+  {% if recommendations %}
+    <div class="mt-5 pt-4 border-top">
+      <h3 class="font-serif fs-4 fw-bold mb-4">You may also like</h3>
+      <div class="row g-3">{% for product in recommendations %}<div class="col-6 col-md-3">{% include 'storefront/_product_card.html' %}</div>{% endfor %}</div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

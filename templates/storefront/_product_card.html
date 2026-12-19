@@ -1,0 +1,81 @@
+<article class="product-tile reveal">
+  <div class="product-media product-media-gallery position-relative overflow-hidden">
+    <a href="{% url 'storefront:product_detail' slug=product.slug %}" class="product-image-link" aria-label="View {{ product.title }}">
+      <img class="product-image primary-image" src="{{ product.image_url }}" alt="{{ product.title }}" loading="lazy">
+      {% for gallery_image in product.images.all|slice:":1" %}
+        <img class="product-image secondary-image" src="{{ gallery_image.image_url }}" alt="" loading="lazy">
+      {% endfor %}
+    </a>
+
+    <div class="product-badges">
+      {% if not product.in_stock %}
+        <span class="badge-lowstock">SOLD OUT</span>
+      {% elif product.is_on_sale %}
+        <span class="badge-deal">{{ product.discount_percent }}% OFF</span>
+      {% elif product.is_featured %}
+        <span class="badge-bestseller"><i class="fa-solid fa-star me-1"></i> FEATURED</span>
+      {% elif product.is_low_stock %}
+        <span class="badge-lowstock">ONLY {{ product.stock_quantity }} LEFT</span>
+      {% endif %}
+    </div>
+
+    <form method="post" action="{% url 'storefront:toggle_wishlist' product_id=product.id %}" class="wishlist-form">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button class="wishlist-btn {% if product.id in wishlist_ids %}saved{% endif %}" type="submit" aria-label="{% if product.id in wishlist_ids %}Remove from{% else %}Save to{% endif %} wishlist">
+        <i class="{% if product.id in wishlist_ids %}fa-solid{% else %}fa-regular{% endif %} fa-heart"></i>
+      </button>
+    </form>
+
+    {% if store.whatsapp_digits %}
+    <button type="button" class="card-whatsapp-btn" onclick="sendWhatsappPrompt('Hi, I have a question about {{ product.title|escapejs }} (₹{{ product.price }}).')" title="Ask on WhatsApp" aria-label="Ask on WhatsApp">
+      <i class="fa-brands fa-whatsapp"></i>
+    </button>
+    {% endif %}
+  </div>
+
+  <div class="product-meta">
+    <div class="product-category d-flex align-items-center justify-content-between">
+      <span>{% firstof product.brand product.category.name %}</span>
+      {% if product.has_variants %}<span class="product-size-pill">{{ product.size_variants|length }} size{{ product.size_variants|length|pluralize }}</span>{% endif %}
+    </div>
+
+    <h3 class="product-title">
+      <a href="{% url 'storefront:product_detail' slug=product.slug %}" title="{{ product.title }}">{{ product.title }}</a>
+    </h3>
+
+    <div class="product-rating-row">
+      {% if product.rating %}
+        <span class="badge bg-success text-white fs-2xs px-2">{{ product.rating }} <i class="fa-solid fa-star fs-3xs"></i></span>
+        <span class="review-count">({{ product.review_count }} review{{ product.review_count|pluralize }})</span>
+      {% else %}
+        <span class="review-count">No reviews yet</span>
+      {% endif %}
+    </div>
+
+    <div class="product-pricing">
+      <div class="d-flex align-items-baseline gap-2">
+        <strong class="current-price">₹{{ product.price }}</strong>
+        {% if product.is_on_sale %}<span class="mrp-price text-decoration-line-through">₹{{ product.mrp }}</span>{% endif %}
+      </div>
+      {% if product.is_on_sale %}<span class="savings-tag">Save ₹{{ product.savings }}</span>{% endif %}
+    </div>
+
+    <div class="product-bottom-action mt-2 pt-2 border-top">
+      {% if not product.in_stock %}
+        <button class="btn-card-add disabled" disabled><i class="fa-solid fa-ban me-1"></i> Sold out</button>
+      {% elif product.has_variants %}
+        <a href="{% url 'storefront:product_detail' slug=product.slug %}" class="btn-card-add text-center text-decoration-none d-block">
+          <i class="fa-solid fa-ruler me-1"></i> Choose size
+        </a>
+      {% else %}
+        <form action="{% url 'cart:cart_add' product_id=product.id %}" method="post">
+          {% csrf_token %}
+          <input type="hidden" name="quantity" value="1">
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" class="btn-card-add"><i class="fa-solid fa-bag-shopping me-1"></i> Add to bag</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</article>

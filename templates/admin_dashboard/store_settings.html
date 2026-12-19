@@ -1,0 +1,85 @@
+{% extends 'admin_dashboard/base_admin.html' %}
+{% block title %}Store settings<form id="testRazorpayForm" method="post" class="d-none">{% csrf_token %}<input type="hidden" name="action" value="test_razorpay"></form>
+{% endblock %}
+{% block admin_content %}
+<h3 class="fw-bold mb-1">Store settings</h3>
+<p class="text-muted small mb-4">Everything customers see about your shop – name, logo, colours, contact details, delivery charges and policy pages.</p>
+<form method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  {% if form.errors %}<div class="alert alert-danger fs-xs">Please fix the fields marked in red below.</div>{% endif %}
+  <div class="row g-4">
+    <div class="col-xl-6">
+      <div class="card border-0 rounded-4 shadow-sm p-4 mb-4">
+        <h5 class="fw-bold mb-3">Brand</h5>
+        {% include 'admin_dashboard/_field.html' with field=form.store_name %}
+        {% include 'admin_dashboard/_field.html' with field=form.tagline %}
+        {% include 'admin_dashboard/_field.html' with field=form.logo %}
+        <div class="row g-3">
+          <div class="col-6">{% include 'admin_dashboard/_field.html' with field=form.accent_color %}</div>
+          <div class="col-6">{% include 'admin_dashboard/_field.html' with field=form.dark_color %}</div>
+        </div>
+        {% include 'admin_dashboard/_field.html' with field=form.announcement %}
+      </div>
+      <div class="card border-0 rounded-4 shadow-sm p-4 mb-4">
+        <h5 class="fw-bold mb-3">Contact &amp; business details</h5>
+        <p class="fs-2xs text-muted">Payment gateways like Razorpay check that these are on your website before activating your account.</p>
+        <div class="row g-3">
+          <div class="col-md-6">{% include 'admin_dashboard/_field.html' with field=form.contact_email %}</div>
+          <div class="col-md-6">{% include 'admin_dashboard/_field.html' with field=form.contact_phone %}</div>
+        </div>
+        {% include 'admin_dashboard/_field.html' with field=form.whatsapp_number %}
+        {% include 'admin_dashboard/_field.html' with field=form.address %}
+        {% include 'admin_dashboard/_field.html' with field=form.gstin %}
+        {% include 'admin_dashboard/_field.html' with field=form.instagram_url %}
+        {% include 'admin_dashboard/_field.html' with field=form.facebook_url %}
+        {% include 'admin_dashboard/_field.html' with field=form.youtube_url %}
+      </div>
+      <div class="card border-0 rounded-4 shadow-sm p-4 mb-4">
+        <h5 class="fw-bold mb-3">About your store</h5>
+        {% include 'admin_dashboard/_field.html' with field=form.about_title %}
+        {% include 'admin_dashboard/_field.html' with field=form.about_text %}
+        {% include 'admin_dashboard/_field.html' with field=form.about_image %}
+      </div>
+    </div>
+    <div class="col-xl-6">
+      <div class="card border-0 rounded-4 shadow-sm p-4 mb-4">
+        <h5 class="fw-bold mb-3">Delivery &amp; checkout</h5>
+        <div class="row g-3">
+          <div class="col-md-6">{% include 'admin_dashboard/_field.html' with field=form.shipping_fee %}</div>
+          <div class="col-md-6">{% include 'admin_dashboard/_field.html' with field=form.free_shipping_threshold %}</div>
+          <div class="col-md-6">{% include 'admin_dashboard/_field.html' with field=form.delivery_estimate %}</div>
+          <div class="col-md-6">{% include 'admin_dashboard/_field.html' with field=form.return_days %}</div>
+          <div class="col-md-6">{% include 'admin_dashboard/_field.html' with field=form.gift_wrap_fee %}</div>
+          <div class="col-md-6 pt-md-4">{% include 'admin_dashboard/_field.html' with field=form.gift_wrap_enabled %}</div>
+        </div>
+        {% include 'admin_dashboard/_field.html' with field=form.cod_enabled %}
+        {% if razorpay_enabled %}
+          <div class="alert {% if razorpay_test_mode %}alert-info{% else %}alert-success{% endif %} fs-xs mb-2">
+            <strong>Online payments: ON{% if razorpay_test_mode %} (TEST mode – no real money){% else %} (LIVE){% endif %}.</strong>
+            Customers can pay by UPI, cards, net banking and wallets through Razorpay.
+            {% if not razorpay_webhook %}<br>Tip: after going live, add a webhook in Razorpay and put its secret in <code>.env</code> as <code>RAZORPAY_WEBHOOK_SECRET</code>.{% endif %}
+          </div>
+        {% else %}
+          <div class="alert alert-secondary fs-xs mb-2">Online payments are <strong>off</strong>: {{ razorpay_problem }}
+            Add <code>RAZORPAY_KEY_ID=rzp_test_…</code> and <code>RAZORPAY_KEY_SECRET=…</code> to the <code>.env</code> file (next to <code>manage.py</code>), then close and restart the store.
+            {% if env_notes %}<details class="mt-2"><summary class="fw-semibold">What the store found</summary><ul class="mb-0 mt-1 ps-3">{% for n in env_notes %}<li><code class="text-dark">{{ n }}</code></li>{% endfor %}</ul></details>{% endif %}</div>
+        {% endif %}
+        <button type="submit" form="testRazorpayForm" class="btn btn-sm btn-outline-dark rounded-pill">Test Razorpay connection</button>
+        <p class="fs-2xs text-muted mt-2 mb-0">Which payment methods (UPI, cards, net banking…) appear in the Razorpay window is controlled in your Razorpay dashboard, not here.</p>
+      </div>
+      <div class="card border-0 rounded-4 shadow-sm p-4 mb-4">
+        <h5 class="fw-bold mb-1">Policy pages</h5>
+        <p class="fs-2xs text-muted">Shown in your website footer. Please replace the sample text with your real policies.</p>
+        {% include 'admin_dashboard/_field.html' with field=form.shipping_policy %}
+        {% include 'admin_dashboard/_field.html' with field=form.returns_policy %}
+        {% include 'admin_dashboard/_field.html' with field=form.privacy_policy %}
+        {% include 'admin_dashboard/_field.html' with field=form.terms %}
+      </div>
+    </div>
+  </div>
+  <div class="position-sticky bottom-0 bg-light py-3 border-top">
+    <button type="submit" class="btn btn-dark rounded-pill px-5 fw-bold"><i class="fa-solid fa-floppy-disk me-2"></i> Save settings</button>
+  </div>
+</form>
+<form id="testRazorpayForm" method="post" class="d-none">{% csrf_token %}<input type="hidden" name="action" value="test_razorpay"></form>
+{% endblock %}
